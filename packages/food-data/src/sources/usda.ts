@@ -60,6 +60,7 @@ function readNutrients(list: FdcNutrient[] = []): { nutrients: NutrientProfile; 
   return { nutrients, energyEstimated };
 }
 
+const STANDARD_PORTION = 'standard portion';
 const trimNumber = (n: number) => String(Number(n.toFixed(2)));
 
 function readServings(food: FdcFood): FoodServing[] {
@@ -94,9 +95,18 @@ function readServings(food: FdcFood): FoodServing[] {
       unit = [measure, p.modifier].filter(Boolean).join(', ');
     }
     if (!unit) continue;
+    // Labelling jargon: "RACC" and "NLEA serving" are the FDA's reference portion for a food.
+    // "NFS" means "not further specified".
+    unit = unit
+      .replace(/\s*\(\s*1?\s*(RACC|NLEA serving)\s*\)|,?\s*\(?\bNFS\b\)?/g, '')
+      .replace(/\bRACC\b|\bNLEA serving\b|\bserving, NLEA\b/gi, STANDARD_PORTION)
+      .trim();
+    if (!unit) continue;
     out.push({ id: String(p.id ?? `p${i}`), label: `${trimNumber(count)} ${unit}`, amount: p.gramWeight, count, unit });
   }
-  return out;
+  // Cups, slices and pieces first: they mean more to people than a reference portion.
+  const isStandard = (s: FoodServing) => Number(s.unit.includes(STANDARD_PORTION));
+  return out.sort((a, b) => isStandard(a) - isStandard(b));
 }
 
 /** Branded names arrive in capitals. */
