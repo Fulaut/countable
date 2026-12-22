@@ -6,8 +6,9 @@ import { Icon, type IconName } from '../../components/icons';
 
 const TABS = [
   { name: 'index', href: '/', label: 'Diary', icon: 'diary' },
-  { name: 'nutrients', href: '/nutrients', label: 'Nutrients', icon: 'nutrients' },
+  { name: 'plan', href: '/plan', label: 'Plan', icon: 'plan' },
   { name: 'shopping', href: '/shopping', label: 'Groceries', icon: 'shopping' },
+  { name: 'nutrients', href: '/nutrients', label: 'Nutrients', icon: 'nutrients' },
   { name: 'progress', href: '/progress', label: 'Progress', icon: 'progress' },
   { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
 ] as const satisfies readonly { name: string; href: string; label: string; icon: IconName }[];
@@ -29,7 +30,7 @@ export default function TabsLayout() {
       >
         {TABS.map((t) => (
           <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
-            <NavItem label={t.label} icon={t.icon} wide={wide} />
+            <NavItem label={t.label} icon={t.icon} wide={wide} hidden={!wide && t.name === 'settings'} />
           </TabTrigger>
         ))}
       </TabList>
@@ -40,7 +41,8 @@ export default function TabsLayout() {
   );
 }
 
-function NavItem({ label, icon, wide, isFocused, style: _style, ...props }: Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: IconName; wide: boolean }) {
+/** On phones Settings opens from the diary header, but the route still needs its trigger here. */
+function NavItem({ label, icon, wide, hidden, isFocused, style: _style, ...props }: Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: IconName; wide: boolean; hidden: boolean }) {
   const c = useColors();
   const color = isFocused ? c.accent : c.textMuted;
   return (
@@ -49,7 +51,7 @@ function NavItem({ label, icon, wide, isFocused, style: _style, ...props }: Omit
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!isFocused }}
-      style={wide
+      style={hidden ? { display: 'none' } : wide
         ? { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.sm, backgroundColor: isFocused ? c.accentSoft : 'transparent' }
         : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48 }}
     >

@@ -27,7 +27,7 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
   });
 }
 
-export const kv: KeyValueStore = {
+const database: KeyValueStore = {
   get: (key) => run('readonly', (s) => { const r = s.get(key); return () => (r.result as string | undefined) ?? null; }),
   set: (key, value) => run('readwrite', (s) => { s.put(value, key); return () => undefined; }),
   getMany: (keys) =>
@@ -37,4 +37,43 @@ export const kv: KeyValueStore = {
     }),
   keys: () => run('readonly', (s) => { const r = s.getAllKeys(); return () => r.result.map(String); }),
   clear: () => run('readwrite', (s) => { s.clear(); return () => undefined; }),
+};
+
+/** For browsers that refuse storage outright, such as some private windows and embedded pages. */
+function memory(): KeyValueStore {
+  const data = new Map<string, string>();
+  return {
+    get: async (key) => data.get(key) ?? null,
+    set: async (key, value) => void data.set(key, value),
+    getMany: async (keys) => new Map(keys.map((k) => [k, data.get(k) ?? null])),
+    keys: async () => [...data.keys()],
+    clear: async () => data.clear(),
+  };
+}
+
+export let storageIsTemporary = false;
+
+let choosing: Promise<KeyValueStore> | undefined;
+/** Only a refusal falls back to memory. Any other failure is reported, so saved data is never hidden. */
+function store(): Promise<KeyValueStore> {
+  choosing ??= (async () => {
+    try {
+      await open();
+      return database;
+    } catch (error) {
+      const refused = typeof indexedDB === 'undefined' || (error as DOMException | null)?.name === 'SecurityError';
+      if (!refused) { choosing = undefined; throw error; }
+      storageIsTemporary = true;
+      return memory();
+    }
+  })();
+  return choosing;
+}
+
+export const kv: KeyValueStore = {
+  get: async (key) => (await store()).get(key),
+  set: async (key, value) => (await store()).set(key, value),
+  getMany: async (keys) => (await store()).getMany(keys),
+  keys: async () => (await store()).keys(),
+  clear: async () => (await store()).clear(),
 };

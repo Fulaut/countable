@@ -1,5 +1,5 @@
 import type { DayKey } from '@countable/shared';
-import { Button, Txt, useColors } from '@countable/ui';
+import { Button, font, Txt, useColors } from '@countable/ui';
 import { useState } from 'react';
 import { View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
@@ -96,12 +96,12 @@ export function DayChart({ kind, points, target, format, name }: {
                 <Line key={t} x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={c.border} strokeWidth={1} />
               ))}
               {ticks.map((t) => (
-                <SvgText key={`l${t}`} x={PAD.left - 8} y={y(t) + 4} fontSize={12} textAnchor="end" fill={c.textMuted}>
+                <SvgText key={`l${t}`} x={PAD.left - 8} y={y(t) + 4} fontSize={12} fontFamily={font.regular} textAnchor="end" fill={c.textMuted}>
                   {Math.round(t * 10) / 10 >= 1000 ? Math.round(t).toLocaleString() : String(Math.round(t * 10) / 10)}
                 </SvgText>
               ))}
               {[...new Set(dateTicks)].map((i, n, all) => (
-                <SvgText key={i} x={n === 0 ? PAD.left : n === all.length - 1 ? width - PAD.right : x(i)} y={HEIGHT - 6} fontSize={12}
+                <SvgText key={i} x={n === 0 ? PAD.left : n === all.length - 1 ? width - PAD.right : x(i)} y={HEIGHT - 6} fontSize={12} fontFamily={font.regular}
                   textAnchor={n === 0 ? 'start' : n === all.length - 1 ? 'end' : 'middle'} fill={c.textMuted}>
                   {shortDate(points[i]!.day)}
                 </SvgText>
@@ -124,7 +124,7 @@ export function DayChart({ kind, points, target, format, name }: {
                 <>
                   <Line x1={PAD.left} x2={width - PAD.right} y1={y(target.value)} y2={y(target.value)} stroke={c.textMuted} strokeWidth={1.5} strokeDasharray="6 4" />
                   <Rect x={PAD.left + 2} y={y(target.value) - 19} rx={3} width={(target.label.length + format(target.value).length + 1) * 6.6 + 6} height={16} fill={c.surface} />
-                  <SvgText x={PAD.left + 5} y={y(target.value) - 7} fontSize={12} fill={c.text}>{`${target.label} ${format(target.value)}`}</SvgText>
+                  <SvgText x={PAD.left + 5} y={y(target.value) - 7} fontSize={12} fontFamily={font.regular} fill={c.text}>{`${target.label} ${format(target.value)}`}</SvgText>
                 </>
               ) : null}
               {kind === 'line' ? (

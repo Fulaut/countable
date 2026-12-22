@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { AppState, useColorScheme, View } from 'react-native';
 import { NoticeBar } from '../components/NoticeBar';
 import { warmUpFoods } from '../services';
+import { storageIsTemporary } from '../state/kv';
 import { useApp } from '../state/store';
 
 void SplashScreen.preventAutoHideAsync();
@@ -22,12 +23,16 @@ export default function RootLayout() {
   const refresh = useApp((s) => s.refresh);
   const onboarded = useApp((s) => s.goal !== null);
 
+  const notify = useApp((s) => s.notify);
   const [fontsLoaded, fontError] = useFonts({ Archivo_400Regular, Archivo_600SemiBold, Archivo_800ExtraBold });
   // A missing font falls back to the system one; it must not block the app.
   const waiting = status === 'loading' || (!fontsLoaded && !fontError);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (!waiting) void SplashScreen.hideAsync(); }, [waiting]);
+  useEffect(() => {
+    if (status === 'ready' && storageIsTemporary) notify({ text: 'This browser blocks storage, so what you enter is lost when you close the page.' });
+  }, [status, notify]);
   useEffect(() => {
     if (!onboarded) return;
     const timer = setTimeout(warmUpFoods, 800);

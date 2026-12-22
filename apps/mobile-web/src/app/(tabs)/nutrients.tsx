@@ -38,7 +38,7 @@ export default function NutrientsScreen() {
         const gaps = missing[id] ?? 0;
         const status = value === undefined ? 'none' : targetStatus(value, target);
         const reference = target?.min ?? target?.max;
-        const limitOnly = target?.min === undefined && target?.max !== undefined;
+        const limitOnly = id !== 'energy' && target?.min === undefined && target?.max !== undefined;
         return (
           <View key={id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
