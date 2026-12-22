@@ -1,6 +1,7 @@
 import { createFoodDataService } from '@countable/food-data';
 import { createGroceryService, createPracticeStore } from '@countable/grocery';
-import type { Food, FoodDataService } from '@countable/shared';
+import { createPracticeRecipeService } from '@countable/recipes';
+import type { Food, FoodDataService, RecipeService } from '@countable/shared';
 import Constants from 'expo-constants';
 
 /** Where the feature packages are plugged into the app. */
@@ -20,3 +21,7 @@ export function attributionOf(food: Food): string | undefined {
 
 /** No store key is set up yet, so this uses made-up products and orders nothing. */
 export const grocery = createGroceryService([createPracticeStore()]);
+
+/** Built-in recipes with calculated nutrition, until the AI server is set up. */
+export const recipes: RecipeService = createPracticeRecipeService(foodData);
+export const recipesArePractice = true;

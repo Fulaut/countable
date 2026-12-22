@@ -1,7 +1,8 @@
 import { MEALS, type DayKey, type Meal } from '@countable/shared';
-import { Button, Card, Screen, Txt, useIsWide } from '@countable/ui';
+import { Button, Card, Screen, Txt, useColors, useIsWide } from '@countable/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Icon } from '../../components/icons';
 import { DaySummary } from '../../components/DaySummary';
 import { DaySwitcher } from '../../components/DaySwitcher';
 import { EntryRow } from '../../components/FoodRow';
@@ -12,6 +13,7 @@ import { summarize } from '../../domain/diary';
 import { useApp } from '../../state/store';
 
 export default function DiaryScreen() {
+  const c = useColors();
   const wide = useIsWide();
   const today = useToday();
   const params = useLocalSearchParams<{ day?: string }>();
@@ -51,7 +53,15 @@ export default function DiaryScreen() {
 
   return (
     <Screen>
-      <DaySwitcher day={day} today={today} onChange={goTo} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <DaySwitcher day={day} today={today} onChange={goTo} />
+        {!wide ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.navigate('/settings')}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
+            <Icon name="settings" color={c.text} />
+          </Pressable>
+        ) : null}
+      </View>
       <View style={{ flexDirection: wide ? 'row-reverse' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
         <View style={wide ? { width: 380 } : undefined}><DaySummary sum={sum} goal={goal} /></View>
         <View style={{ gap: 16, flex: wide ? 1 : undefined, minWidth: 0 }}>{meals}</View>

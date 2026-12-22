@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { font, radius, space, useColors, useIsWide } from './theme';
@@ -82,17 +82,22 @@ export function Button({
 }
 
 export function Field({
-  label, hint, error, suffix, style, ...input
+  label, hint, error, suffix, style, onFocus, onBlur, ...input
 }: TextInputProps & { label: string; hint?: string; error?: string; suffix?: string }) {
   const c = useColors();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: space.xs, flexGrow: 1 }}>
       <Txt variant="small" bold>{label}</Txt>
-      <View style={[styles.input, { borderColor: error ? c.danger : c.border, backgroundColor: c.surface }]}>
+      <View style={[styles.input, { borderColor: error ? c.danger : focused ? c.text : c.border, backgroundColor: c.surface },
+        // A second ring instead of a thicker border, so nothing shifts on focus.
+        focused && { boxShadow: `0 0 0 1px ${error ? c.danger : c.text}` }]}>
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={c.textMuted}
-          style={[{ flex: 1, minWidth: 0, color: c.text, fontFamily: font.regular, fontSize: 16, paddingVertical: 10 }, style]}
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+          style={[noOutline, { flex: 1, minWidth: 0, color: c.text, fontFamily: font.regular, fontSize: 16, paddingVertical: 10 }, style]}
           {...input}
         />
         {suffix ? <Txt variant="small" muted>{suffix}</Txt> : null}
@@ -152,6 +157,9 @@ export function Screen({ children, maxWidth = 1080 }: { children: ReactNode; max
     </ScrollView>
   );
 }
+
+/** Browsers only: the frame around the input shows focus instead. */
+const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1, padding: space.lg, gap: space.md },

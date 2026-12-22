@@ -10,7 +10,7 @@ export function NoticeBar() {
   const notify = useApp((s) => s.notify);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => notify(null), notice.undo ? 8000 : 4000);
+    const timer = setTimeout(() => notify(null), notice.undo ? 7000 : 2500);
     return () => clearTimeout(timer);
   }, [notice, notify]);
   if (!notice && !saveFailed) return null;

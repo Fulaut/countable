@@ -11,3 +11,5 @@ export const kv: KeyValueStore = {
     await Storage.clear();
   },
 };
+
+export const storageIsTemporary = false;
