@@ -1,0 +1,27 @@
+{
+  "name": "@countable/food-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "build-dataset": "tsx scripts/build-dataset.ts",
+    "check-live": "tsx scripts/check-live.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "*",
+    "vitest": "*"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@countable/shared": "*"
+  }
+}
