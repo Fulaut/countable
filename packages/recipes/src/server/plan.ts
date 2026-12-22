@@ -1,9 +1,11 @@
+import { NUTRIENT_IDS } from '@countable/shared';
 import type { DayPlan, DayPlanRequest, FridgeItem, Meal, NutrientProfile, PlannedMeal } from '@countable/shared';
 import { finishRecipe, perServing, prepareRecipe, resize, stockOf, type Built, type Prepared, type Problem, type Stock } from '../core/build';
 import { add, balance, miss, type Portion } from '../core/balance';
 import { checkRecipe } from '../core/diet';
 import { foodLookup } from '../core/match';
 import { convert } from '../core/units';
+import type { TrackedMeal } from '../types';
 import { isSound, makeId, ModelOutputError } from './output';
 import { planPrompt, SYSTEM, usableItems, type Slot } from './prompt';
 import { NoRecipeError, ROUNDS, shortIds, type SuggestDeps } from './suggest';
@@ -24,6 +26,20 @@ export function aimFor(req: Pick<DayPlanRequest, 'goal' | 'eaten'>): NutrientPro
     if (whole !== undefined) aim[id] = Math.max(0, Math.round(whole - (req.eaten?.[id] ?? 0)));
   }
   return aim;
+}
+
+/** A logged meal that is kept counts through the plan, so take it out of what was eaten. */
+function eatenElsewhere({ eaten, keep = [] }: DayPlanRequest): NutrientProfile | undefined {
+  if (!eaten) return undefined;
+  const out = { ...eaten };
+  for (const k of keep as TrackedMeal[]) {
+    if (!k.loggedAt) continue;
+    for (const id of NUTRIENT_IDS) {
+      const had = out[id];
+      if (had !== undefined) out[id] = Math.max(0, had - (k.recipe.nutrientsPerServing[id] ?? 0) * k.servings);
+    }
+  }
+  return out;
 }
 
 interface PlanSlot extends Slot { kept?: PlannedMeal }
@@ -69,7 +85,7 @@ const portion = (p: Prepared): Portion => {
  */
 export async function planDay(req: DayPlanRequest, deps: SuggestDeps, signal?: AbortSignal): Promise<DayPlan> {
   const now = deps.now?.() ?? new Date();
-  const aimedFor = aimFor(req);
+  const aimedFor = aimFor({ goal: req.goal, eaten: eatenElsewhere(req) });
   if (!aimedFor.energy) throw new NoRecipeError([{ title: 'The day', reason: 'has no calories left to plan', hard: true }]);
   // A meal kept from before the person added an allergy must not come back.
   const keep = (req.keep ?? []).filter((k) => !checkRecipe(

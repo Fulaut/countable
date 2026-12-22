@@ -1,4 +1,4 @@
-import type { Food, MeasureUnit } from '@countable/shared';
+import type { Food, MeasureUnit, PlannedMeal } from '@countable/shared';
 
 /** Extra detail packages/food-data gives when it has it. */
 export type DetailedFood = Food & {
@@ -6,6 +6,14 @@ export type DetailedFood = Food & {
   mayContain?: string[];
   /** Search can return foods without servings; 'full' ones need no second look. */
   detail?: string;
+};
+
+/** What has already happened with a planned meal. Kept meals carry it through a swap. */
+export type TrackedMeal = PlannedMeal & {
+  /** In the diary, so it is also part of `eaten`. */
+  loggedAt?: string;
+  /** Its missing food is on the grocery list. */
+  listedAt?: string;
 };
 
 /** The part of the food data service that recipes use. */

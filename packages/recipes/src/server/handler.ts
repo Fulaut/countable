@@ -51,6 +51,7 @@ const Plan = z.object({
   slots: z.array(z.enum(MEALS)).max(8).optional(),
   keep: z.array(z.object({
     id: text(100), meal: z.enum(MEALS), servings: num.positive().max(20),
+    loggedAt: z.string().max(40).optional(), listedAt: z.string().max(40).optional(),
     recipe: z.object({
       id: text(100), title: text(300), summary: z.string().max(1000), servings: num.positive(), prepMinutes: num, cookMinutes: num,
       ingredients: z.array(z.object({

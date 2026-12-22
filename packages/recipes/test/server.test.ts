@@ -49,6 +49,13 @@ describe('suggestRecipes', () => {
   });
 });
 
+const setup = (model: RecipeModel, user: { userId: string } | null = { userId: 'u' }, allow?: () => Promise<boolean>) => {
+  const onError = vi.fn();
+  const handler = createRecipeHandler({ ...deps(model), authorize: async () => user, allow, onError });
+  const client = createRecipeClient({ baseUrl: 'https://api.test/', fetch: (url, init) => handler(new Request(url as string, init)) });
+  return { client, handler, onError };
+};
+
 const day = (): DraftRecipe[] => [
   draft('Oats with yogurt', [ing('rolled oats', 80, 'g'), ing('greek yogurt', 250, 'g'), ing('banana', 1, 'each')], { slot: 's1' }),
   draft('Yogurt bowl', [ing('greek yogurt', 250, 'g'), ing('apple', 1, 'each')], { slot: 's2' }),
@@ -87,6 +94,16 @@ describe('planDay', () => {
     expect(swap.prompts[0]).toContain('Chicken rice bowl');
     expect(Math.abs(kcal(planNutrients(second).totals) - 2600)).toBeLessThan(130);
   });
+  it('counts a logged meal once when another is swapped', async () => {
+    const first = await planDay(planReq(), deps(fake(day()).model));
+    const breakfast = { ...first.meals[0]!, loggedAt: '2026-12-22T08:00:00Z' };
+    const keep = [breakfast, ...first.meals.slice(1, 4)];
+    const { client } = setup(fake([day()[4]!]).model);
+    const second = await client.planDay(planReq({ keep, eaten: breakfast.recipe.nutrientsPerServing }));
+    expect(second.aimedFor.energy).toBe(2600);
+    expect(second.meals[0]).toEqual(breakfast);
+    expect(Math.abs(kcal(planNutrients(second).totals) - 2600)).toBeLessThan(130);
+  });
   it('subtracts what was already eaten', async () => {
     const plan = await planDay(planReq({ eaten: { energy: 1200, protein: 90 }, slots: ['lunch', 'snacks', 'dinner'] }), deps(fake([
       { ...day()[2]!, slot: 's1' }, { ...day()[3]!, slot: 's2' }, { ...day()[4]!, slot: 's3' }]).model));
@@ -112,12 +129,6 @@ describe('planDay', () => {
 });
 
 describe('over HTTP', () => {
-  const setup = (model: RecipeModel, user: { userId: string } | null = { userId: 'u' }, allow?: () => Promise<boolean>) => {
-    const onError = vi.fn();
-    const handler = createRecipeHandler({ ...deps(model), authorize: async () => user, allow, onError });
-    const client = createRecipeClient({ baseUrl: 'https://api.test/', fetch: (url, init) => handler(new Request(url as string, init)) });
-    return { client, handler, onError };
-  };
   it('serves suggestions and plans to the client', async () => {
     expect((await setup(fake([chicken]).model).client.suggest(req()))[0]!.title).toBe('Chicken and rice');
     const { client } = setup(fake(day()).model);

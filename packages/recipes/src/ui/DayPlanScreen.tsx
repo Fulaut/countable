@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 import {
   planNutrients, type DayKey, type DayPlan, type FoodPreferences, type FridgeItem, type Goal, type Meal, type NutrientProfile,
   type PlannedMeal, type RecipeService,
 } from '@countable/shared';
 import { Button, Card, Rule, Screen, Txt, radius, space, useColors, useIsWide } from '@countable/ui';
+import type { TrackedMeal } from '../types';
 import { Busy, Notice, PracticeNote, RecipeView } from './RecipeView';
 import { useTask } from './useTask';
 
@@ -49,9 +49,6 @@ export function DayPlanScreen({
   const c = useColors();
   const wide = useIsWide();
   const { busy, error, run } = useTask();
-  const [logged, setLogged] = useState<Record<string, true>>({});
-  /** The plan already on the list. A swap makes a new plan, with other things to buy. */
-  const [added, setAdded] = useState<string | null>(null);
   const current = plan?.day === day ? plan : null;
 
   const base = { day, goal, fridge, preferences, eaten };
@@ -84,7 +81,13 @@ export function DayPlanScreen({
 
   const { totals } = planNutrients(current);
   const aim = current.aimedFor;
-  const missing = current.meals.reduce((n, m) => n + m.recipe.ingredients.filter((i) => !i.inFridge).length, 0);
+  const meals: TrackedMeal[] = current.meals;
+  const needsFood = meals.filter((m) => m.recipe.ingredients.some((i) => !i.inFridge));
+  // After a swap only the new meal still has to go on the list, or the rest would be bought twice.
+  const toList = needsFood.filter((m) => !m.listedAt && !m.loggedAt);
+  /** Marks live on the plan, so they last after leaving the screen. */
+  const mark = (ids: string[], change: Partial<TrackedMeal>) =>
+    onPlanChange({ ...current, meals: meals.map((m) => (ids.includes(m.id) ? { ...m, ...change } : m)) });
   return (
     <Screen>
       <Txt variant="title">Day plan</Txt>
@@ -100,16 +103,19 @@ export function DayPlanScreen({
           <Progress label="Fat" value={totals.fat} aim={aim.fat} unit="g" color={c.fat} />
           {current.warnings?.map((w) => <Notice key={w}>{w}</Notice>)}
           <Rule />
-          {missing ? (
+          {needsFood.length ? (
             <Button
-              label={added === current.id ? 'On your grocery list' : 'Add missing food to list'} disabled={!!busy || added === current.id}
-              onPress={() => { onAddMissing(current); setAdded(current.id); }}
+              label={toList.length ? 'Add missing food to list' : 'On your grocery list'} disabled={!!busy || !toList.length}
+              onPress={() => {
+                onAddMissing({ ...current, meals: toList });
+                mark(toList.map((m) => m.id), { listedAt: new Date().toISOString() });
+              }}
             />
           ) : <Txt>You have everything for this plan.</Txt>}
           {busy === 'all' ? <Busy label="Planning your day" /> : <Button kind="secondary" label="Make a new plan" onPress={make} disabled={!!busy} />}
         </Card>
         <View style={{ flex: wide ? 1 : undefined, gap: space.lg, minWidth: 0 }}>
-          {current.meals.map((m) => (
+          {meals.map((m) => (
             <Card key={m.id} style={busy === 'all' || busy === m.id ? { opacity: 0.5 } : undefined}>
               <View>
                 <Txt variant="small" bold color={c.accent}>{NAMES[m.meal]}</Txt>
@@ -118,11 +124,11 @@ export function DayPlanScreen({
                   actions={(
                     <>
                       <Button
-                        label={logged[m.id] ? 'Logged' : 'Log this'} disabled={!!busy || logged[m.id]} accessibilityLabel={`Log ${m.recipe.title}`}
-                        onPress={() => { onLogMeal(m); setLogged((l) => ({ ...l, [m.id]: true })); }}
+                        label={m.loggedAt ? 'Logged' : 'Log this'} disabled={!!busy || !!m.loggedAt} accessibilityLabel={`Log ${m.recipe.title}`}
+                        onPress={() => { onLogMeal(m); mark([m.id], { loggedAt: new Date().toISOString() }); }}
                       />
                       <Button
-                        kind="secondary" label={busy === m.id ? 'Swapping' : 'Swap'} disabled={!!busy} onPress={() => swap(current, m)}
+                        kind="secondary" label={busy === m.id ? 'Swapping' : 'Swap'} disabled={!!busy || !!m.loggedAt} onPress={() => swap(current, m)}
                         accessibilityLabel={`Swap ${m.recipe.title} for another recipe`}
                       />
                     </>

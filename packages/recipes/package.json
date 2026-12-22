@@ -25,6 +25,7 @@
     "react-native": "*"
   },
   "devDependencies": {
+    "@countable/food-data": "*",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "typescript": "*",
