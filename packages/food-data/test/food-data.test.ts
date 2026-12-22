@@ -225,6 +225,12 @@ describe('bundled USDA foods', () => {
     expect(first?.id).toMatch(/^usda:\d+$/);
     expect(await service.getById(first!.id)).toEqual(first);
   });
+  it('shows no labelling jargon', async () => {
+    const lists = await Promise.all(['chicken breast', 'broccoli', 'milk', 'apple', 'beef', 'hummus'].map((q) => service.search(q, { limit: 50 })));
+    const labels = lists.flat().flatMap((f) => f.servings.map((s) => s.label));
+    expect(labels.some((l) => l === '1 standard portion')).toBe(true);
+    expect(labels.filter((l) => /RACC|NLEA|NFS/.test(l))).toEqual([]);
+  });
   it('has micronutrients and weighed servings, and leaves gaps unknown', async () => {
     const [spinach] = await service.search('spinach');
     expect(spinach!.nutrients.vitaminK).toBeGreaterThan(300);
