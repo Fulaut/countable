@@ -118,6 +118,6 @@ describe('balance', () => {
     const sum = (k: 'energy' | 'protein') => dishes.reduce((n, d, i) => n + d[k] * s[i]!, 0);
     expect(Math.abs(sum('energy') / 2600 - 1)).toBeLessThan(0.02);
     expect(sum('protein')).toBeGreaterThan(196);
-    expect(s.every((x) => x >= 0.6 && x <= 1.6)).toBe(true);
+    expect(s.every((x) => x >= 0.5 && x <= 1.8)).toBe(true);
   });
 });

@@ -8,7 +8,7 @@ export interface ModelCall {
   /** The same request as data, for models that are not language models. */
   ask: {
     /** Slots of a day plan, or empty for loose suggestions. */
-    slots: { id: string; meal: Meal }[];
+    slots: { id: string; meal: Meal; energy: number; protein?: number }[];
     count: number;
     meal?: Meal;
     items: FridgeItem[];

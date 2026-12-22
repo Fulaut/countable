@@ -1,6 +1,8 @@
-import { MEALS, type FoodPreferences, type Meal, type MeasureUnit, type RecipeService } from '@countable/shared';
+import type { FoodPreferences, FridgeItem, Meal, MeasureUnit, RecipeService } from '@countable/shared';
+import { miss, type Portion } from './core/balance';
+import { perServing, prepareRecipe } from './core/build';
 import { checkRecipe, matchesAny } from './core/diet';
-import { matchScore } from './core/match';
+import { foodLookup, matchScore } from './core/match';
 import { planDay } from './server/plan';
 import type { ModelCall, RecipeModel } from './server/output';
 import { suggestRecipes } from './server/suggest';
@@ -33,50 +35,104 @@ const DISHES: Dish[] = [
   { title: 'Garlic tofu bites', meals: ['snacks'], prep: 3, cook: 7, rows: [['firm tofu', 'tofu, firm, raw', 150, 'g', 150], ['garlic cloves', 'garlic, raw', 1, 'each', 3], ['olive oil', 'olive oil', 1, 'tsp', 4.5]], steps: ['Cube the tofu and pat it dry.', 'Fry in the oil with the garlic until golden.'] },
   { title: 'Chickpeas with lemon', meals: ['snacks'], prep: 3, cook: 0, rows: [['cooked chickpeas', 'chickpeas, cooked', 120, 'g', 120], ['lemon juice', 'lemon juice, raw', 1, 'tbsp', 15]], steps: ['Toss the chickpeas with the lemon juice and a pinch of salt.'] },
   { title: 'Tomato and avocado salad', meals: ['snacks', 'lunch'], prep: 5, cook: 0, rows: [['avocado', 'avocado, raw', 80, 'g', 80], ['tomato', 'tomato, raw', 1, 'each', 123], ['lemon juice', 'lemon juice, raw', 1, 'tbsp', 15]], steps: ['Dice the avocado and tomato.', 'Dress with the lemon juice and season.'] },
+  { title: 'Egg-white and spinach omelette', meals: ['breakfast'], prep: 5, cook: 8, rows: [['egg whites', 'egg white, raw', 250, 'g', 250], ['egg', 'eggs, whole, raw', 1, 'each', 50], ['spinach', 'spinach, raw', 80, 'g', 80], ['whole-wheat bread', 'whole-wheat bread', 60, 'g', 60], ['olive oil', 'olive oil', 1, 'tsp', 4.5]], steps: ['Toast the bread.', 'Wilt the spinach in the oil.', 'Beat the egg whites with the egg, pour over and cook until fully set.', 'Fold and serve with the toast.'] },
+  { title: 'Cottage cheese with apple and oats', meals: ['breakfast', 'snacks'], prep: 5, cook: 0, rows: [['cottage cheese', 'cottage cheese, lowfat', 250, 'g', 250], ['apple', 'apple, raw', 1, 'each', 182], ['rolled oats', 'rolled oats, dry', 40, 'g', 40]], steps: ['Dice the apple.', 'Stir the oats and apple into the cottage cheese.'] },
+  { title: 'Peanut butter and banana oats', meals: ['breakfast'], prep: 2, cook: 6, rows: [['rolled oats', 'rolled oats, dry', 80, 'g', 80], ['banana', 'banana, raw', 1, 'each', 118], ['peanut butter', 'peanut butter, smooth', 2, 'tbsp', 32]], steps: ['Simmer the oats in water until creamy.', 'Stir in the peanut butter.', 'Top with the sliced banana.'] },
+  { title: 'Chickpea and potato hash', meals: ['breakfast', 'lunch'], prep: 8, cook: 20, rows: [['cooked chickpeas', 'chickpeas, cooked', 250, 'g', 250], ['potatoes', 'potatoes, raw', 200, 'g', 200], ['red bell pepper', 'red bell pepper, raw', 1, 'each', 119], ['spinach', 'spinach, raw', 60, 'g', 60], OIL], steps: ['Dice the potatoes and fry them in the oil, covered, until tender.', 'Add the diced pepper and cook until soft.', 'Stir in the chickpeas and spinach until hot.'] },
+  { title: 'Tofu and spinach breakfast pan', meals: ['breakfast'], prep: 5, cook: 10, rows: [['firm tofu', 'tofu, firm, raw', 350, 'g', 350], ['spinach', 'spinach, raw', 100, 'g', 100], ['tomato', 'tomato, raw', 1, 'each', 123], ['olive oil', 'olive oil', 1, 'tsp', 4.5]], steps: ['Crumble the tofu into the hot oil and cook until golden.', 'Add the chopped tomato and spinach until soft.', 'Season with salt and black pepper.'] },
+  { title: 'Tuna and white bean salad', meals: ['lunch', 'dinner'], prep: 10, cook: 0, rows: [['canned tuna', 'tuna, light, canned in water, drained', 160, 'g', 160], ['cooked white beans', 'white beans, cooked', 200, 'g', 200], ['tomato', 'tomato, raw', 1, 'each', 123], ['lemon juice', 'lemon juice, raw', 1, 'tbsp', 15], OIL], steps: ['Drain the tuna.', 'Dice the tomato and mix it with the beans and tuna.', 'Dress with the oil and lemon juice.'] },
+  { title: 'Shrimp and tomato rice', meals: ['dinner', 'lunch'], prep: 10, cook: 20, rows: [['shrimp', 'shrimp, raw', 250, 'g', 250], ['white rice', 'white rice, raw', 80, 'g', 80], ['tomatoes', 'tomatoes, raw', 200, 'g', 200], ['garlic cloves', 'garlic, raw', 2, 'each', 6], OIL], steps: ['Simmer the rice in salted water until tender.', 'Cook the garlic and chopped tomatoes in the oil until thick.', 'Add the shrimp and cook until pink and firm all through.', 'Serve over the rice.'] },
+  { title: 'Turkey and lentil chili', meals: ['dinner', 'lunch'], prep: 10, cook: 25, rows: [['lean ground turkey', 'ground turkey, raw', 180, 'g', 180], ['cooked lentils', 'lentils, cooked', 200, 'g', 200], ['tomatoes', 'tomatoes, raw', 250, 'g', 250], ['onion', 'onion, raw', 1, 'each', 110], ['garlic cloves', 'garlic, raw', 2, 'each', 6]], steps: ['Brown the turkey until it reaches 165°F (74°C).', 'Add the chopped onion and garlic until soft.', 'Add the chopped tomatoes and lentils and simmer until thick.'] },
+  { title: 'Seared cod with lentils', meals: ['dinner', 'lunch'], prep: 8, cook: 18, rows: [['cod fillet', 'cod, raw', 250, 'g', 250], ['cooked lentils', 'lentils, cooked', 250, 'g', 250], ['carrots', 'carrots, raw', 1, 'each', 61], ['lemon juice', 'lemon juice, raw', 1, 'tbsp', 15], OIL], steps: ['Soften the diced carrots in half of the oil, then add the lentils to warm.', 'Fry the cod in the rest of the oil until it reaches 145°F (63°C) inside.', 'Serve on the lentils with the lemon juice.'] },
+  { title: 'Tempeh and pepper stir-fry', meals: ['dinner', 'lunch'], prep: 10, cook: 18, rows: [['tempeh', 'tempeh', 220, 'g', 220], ['white rice', 'white rice, raw', 60, 'g', 60], ['red bell pepper', 'red bell pepper, raw', 1, 'each', 119], ['broccoli', 'broccoli, raw', 150, 'g', 150], ['olive oil', 'olive oil', 1, 'tsp', 4.5]], steps: ['Simmer the rice in salted water until tender.', 'Slice the tempeh and brown it in the oil.', 'Add the pepper and broccoli with a splash of water and cook until tender.', 'Serve over the rice.'] },
+  { title: 'Tofu and lentil bowl', meals: ['lunch', 'dinner'], prep: 8, cook: 15, rows: [['firm tofu', 'tofu, firm, raw', 300, 'g', 300], ['cooked lentils', 'lentils, cooked', 250, 'g', 250], ['spinach', 'spinach, raw', 100, 'g', 100], ['lemon juice', 'lemon juice, raw', 1, 'tbsp', 15], ['olive oil', 'olive oil', 1, 'tsp', 4.5]], steps: ['Brown the cubed tofu in the oil.', 'Add the lentils and spinach until hot.', 'Finish with the lemon juice.'] },
+  { title: 'Edamame with lemon', meals: ['snacks'], prep: 2, cook: 5, rows: [['shelled edamame', 'edamame, cooked', 180, 'g', 180], ['lemon juice', 'lemon juice, raw', 1, 'tbsp', 15]], steps: ['Warm the edamame in salted water and drain.', 'Dress with the lemon juice.'] },
+  { title: 'Tuna and tomato plate', meals: ['snacks'], prep: 4, cook: 0, rows: [['canned tuna', 'tuna, light, canned in water, drained', 110, 'g', 110], ['tomato', 'tomato, raw', 1, 'each', 123]], steps: ['Drain the tuna.', 'Slice the tomato and top it with the tuna.'] },
+  { title: 'Cottage cheese and tomato', meals: ['snacks'], prep: 3, cook: 0, rows: [['cottage cheese', 'cottage cheese, lowfat', 200, 'g', 200], ['tomato', 'tomato, raw', 1, 'each', 123]], steps: ['Slice the tomato.', 'Top with the cottage cheese and black pepper.'] },
 ];
 
 const allowed = (d: Dish, p: FoodPreferences) =>
   !checkRecipe(d.rows.map((r) => ({ names: [r[0], r[1]] })), [d.title, ...d.steps], p).violations.length;
 
-function choose({ ask }: ModelCall, servings: number): DraftRecipe[] {
-  const inFridge = (row: Row) => ask.items.find((i) => {
-    const asFood = { name: i.name, brand: undefined };
-    return matchScore(row[0], asFood) > 0.55 || matchScore(i.name, { name: row[1], brand: undefined }) > 0.55;
-  });
-  const scored = DISHES
-    .filter((d) => allowed(d, ask.preferences) && !ask.skip.includes(d.title))
-    .filter((d) => ask.maxMinutes === undefined || d.prep + d.cook <= ask.maxMinutes)
-    .map((d) => {
-      const items = d.rows.map(inFridge);
-      const buy = d.rows.filter((_, i) => !items[i]);
-      return { d, buy, items };
-    })
-    .filter((x) => !x.buy.some((r) => matchesAny(r[0], ask.preferences.cravings)))
-    .filter((x) => ask.maxToBuy === undefined || x.buy.length <= ask.maxToBuy)
-    // Share of ingredients at hand; ties keep the order above, which starts with the protein-rich dishes.
-    .sort((a, b) => a.buy.length / a.d.rows.length - b.buy.length / b.d.rows.length);
-  const used = new Set<Dish>();
-  const take = (meal: Meal | undefined, slot: string | null): DraftRecipe[] => {
-    const hit = scored.find((x) => !used.has(x.d) && (meal ? x.d.meals.includes(meal) : !x.d.meals.includes('snacks')));
-    if (!hit) return [];
-    used.add(hit.d);
-    const { d } = hit;
-    return [{
-      slot, title: d.title, summary: 'A sample recipe.', prepMinutes: d.prep, cookMinutes: d.cook, steps: d.steps,
-      ingredients: d.rows.map(([name, foodName, amount, unit, grams], i): DraftIngredient => ({
-        name, foodName, amount: amount * servings, unit, grams: grams * servings, fridgeItemId: hit.items[i]?.id ?? null, optional: false,
-      })),
-    }];
+interface Candidate { dish: Dish; items: (FridgeItem | undefined)[]; toBuy: number; eaten: Portion; used: boolean }
+
+const asDraft = (dish: Dish, servings: number, items: (FridgeItem | undefined)[], slot: string | null): DraftRecipe => ({
+  slot, title: dish.title, summary: 'A sample recipe.', prepMinutes: dish.prep, cookMinutes: dish.cook, steps: dish.steps,
+  ingredients: dish.rows.map(([name, foodName, amount, unit, grams], i): DraftIngredient => ({
+    name, foodName, amount: amount * servings, unit, grams: grams * servings, fridgeItemId: items[i]?.id ?? null, optional: false,
+  })),
+});
+
+const fits = (row: Row, item: FridgeItem) => matchScore(row[0], item) > 0.55 || matchScore(item.name, { name: row[1] }) > 0.55;
+
+/** Picks the dishes that together come closest to the targets, preferring food at hand. */
+function pickDay(slots: ModelCall['ask']['slots'], all: Candidate[]): Map<string, Candidate> {
+  const energy = slots.reduce((n, s) => n + s.energy, 0);
+  const protein = slots.reduce((n, s) => n + (s.protein ?? 0), 0);
+  const lean = (c: Candidate) => (protein ? Math.max(0, 1 - (c.eaten.protein / c.eaten.energy) / (protein / energy)) : 0);
+  const cost = (c: Candidate) => 0.5 * (c.toBuy / c.dish.rows.length) + lean(c) + (c.used ? 2 : 0);
+  // Eight per slot keeps the search small enough for a phone.
+  const options = slots.map((s) => all.filter((c) => c.dish.meals.includes(s.meal)).sort((a, b) => cost(a) - cost(b)).slice(0, 8));
+  const picked: Candidate[] = [];
+  let best: { score: number; day: Candidate[] } = { score: Infinity, day: [] };
+  const walk = (n: number, e: number, p: number, extra: number) => {
+    if (n === slots.length) {
+      const size = Math.min(1.6, Math.max(0.6, energy / e));
+      const score = miss({ energy: e * size, protein: p * size }, { energy, protein }) + 0.01 * (size - 1) ** 2 + extra / slots.length;
+      if (score < best.score) best = { score, day: [...picked] };
+      return;
+    }
+    for (const c of options[n]!) {
+      if (picked.includes(c)) continue;
+      picked.push(c);
+      walk(n + 1, e + c.eaten.energy, p + c.eaten.protein, extra + 0.03 * (c.toBuy / c.dish.rows.length) + (c.used ? 0.05 : 0));
+      picked.pop();
+    }
   };
-  if (ask.slots.length) {
-    // Fill the slots with fewest candidates first, so breakfast is not taken by lunch.
-    const order = [...ask.slots].sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
-    return order.flatMap((s) => take(s.meal, s.id));
-  }
-  return Array.from({ length: ask.count }).flatMap(() => take(ask.meal, null));
+  walk(0, 0, 0, 0);
+  return new Map(best.day.map((c, i) => [slots[i]!.id, c]));
 }
 
-const practiceModel = (servings: number): RecipeModel => async (call) => choose(call, servings);
+const PLAIN: FoodPreferences = { diet: 'omnivore', allergies: [], dislikes: [], cravings: [] };
+
+function practice(foods: RecipeFoods) {
+  const portions = new Map<Dish, Promise<Portion>>();
+  /** What one serving of a dish gives, from the food data. */
+  const portionOf = (dish: Dish) => {
+    let p = portions.get(dish);
+    if (!p) {
+      p = prepareRecipe(asDraft(dish, 1, [], null), { preferences: PLAIN, servings: 1 }, [], foodLookup(foods)).then((r) => {
+        const n = perServing(r);
+        return { energy: n.energy || 1, protein: n.protein ?? 0 };
+      });
+      p.catch(() => portions.delete(dish));
+      portions.set(dish, p);
+    }
+    return p;
+  };
+  return (servings: number): RecipeModel => async ({ ask }) => {
+    const all = (await Promise.all(DISHES.map(async (dish): Promise<Candidate> => {
+      const items = dish.rows.map((row) => ask.items.find((i) => fits(row, i)));
+      return { dish, items, toBuy: items.filter((i) => !i).length, eaten: await portionOf(dish), used: ask.skip.includes(dish.title) };
+    }))).filter((c) => allowed(c.dish, ask.preferences)
+      && (ask.maxMinutes === undefined || c.dish.prep + c.dish.cook <= ask.maxMinutes)
+      && (ask.maxToBuy === undefined || c.toBuy <= ask.maxToBuy)
+      && !c.dish.rows.some((r, i) => !c.items[i] && matchesAny(r[0], ask.preferences.cravings)));
+
+    if (ask.slots.length) {
+      const day = pickDay(ask.slots, all);
+      return ask.slots.flatMap((s) => {
+        const c = day.get(s.id);
+        return c ? [asDraft(c.dish, servings, c.items, s.id)] : [];
+      });
+    }
+    return all
+      .filter((c) => !c.used && (ask.meal ? c.dish.meals.includes(ask.meal) : !c.dish.meals.includes('snacks')))
+      .sort((a, b) => a.toBuy / a.dish.rows.length - b.toBuy / b.dish.rows.length)
+      .slice(0, ask.count)
+      .map((c) => asDraft(c.dish, servings, c.items, null));
+  };
+}
 
 /** The whole recipe service with sample recipes: no server, no key, no cost. Tell people it is a sample. */
 export function createPracticeRecipeService(foods: RecipeFoods): RecipeService {
@@ -94,6 +150,7 @@ export function createPracticeRecipeService(foods: RecipeFoods): RecipeService {
       return hit;
     },
   };
+  const practiceModel = practice(cached);
   return {
     suggest: (request, o) => suggestRecipes(request, { model: practiceModel(request.servings), foods: cached }, o?.signal),
     planDay: (request, o) => planDay(request, { model: practiceModel(1), foods: cached }, o?.signal),

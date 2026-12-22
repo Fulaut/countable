@@ -2,7 +2,7 @@
 export interface Portion { energy: number; protein: number }
 export interface BalanceTargets { energy: number; protein?: number }
 
-const [MIN, MAX, STEP] = [0.6, 1.6, 0.05];
+const [MIN, MAX, STEP] = [0.5, 1.8, 0.05];
 
 /** How far totals are from the targets; 0 is perfect. Too little protein counts, extra hardly does. */
 export function miss(total: Portion, t: BalanceTargets): number {
