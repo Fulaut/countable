@@ -7,7 +7,8 @@ import { View } from 'react-native';
 import { MEAL_LABEL } from '../../components/PortionForm';
 import { useEntries, useToday } from '../../components/useDay';
 import { remaining, summarize } from '../../domain/diary';
-import { grocery, recipes, recipesArePractice } from '../../services';
+import { grocery } from '../../services';
+import { useRecipes } from '../../services/recipes';
 import { useApp } from '../../state/store';
 
 const VIEWS = [{ value: 'plan', label: 'Day plan' }, { value: 'fridge', label: 'Fridge' }, { value: 'recipes', label: 'Recipes' }] as const;
@@ -23,6 +24,7 @@ export default function PlanScreen() {
   const view: ViewName = VIEWS.find((v) => v.value === params.view)?.value ?? 'plan';
   const show = (next: ViewName) => router.setParams({ view: next });
 
+  const { service: recipes, isPractice } = useRecipes();
   const { goal, preferences, fridge, plans, shopping, update, logFood, notify } = useApp();
   const entries = useEntries(today);
   const eaten = useMemo(() => summarize(entries ?? []).totals, [entries]);
@@ -65,7 +67,7 @@ export default function PlanScreen() {
       </View>
       {view === 'plan' ? (
         <DayPlanScreen
-          service={recipes} practice={recipesArePractice} day={today} goal={goal!} fridge={fridge} preferences={preferences} eaten={eaten}
+          service={recipes} practice={isPractice} day={today} goal={goal!} fridge={fridge} preferences={preferences} eaten={eaten}
           plan={plan} onPlanChange={savePlan}
           onAddMissing={(p) => addToList(grocery.addMissingFromPlan(shopping, p), 'this plan')}
           onLogMeal={(m) => void log(m.recipe, m.meal, m.servings)}
@@ -74,7 +76,7 @@ export default function PlanScreen() {
         <FridgeScreen items={fridge} onChange={(items) => update({ fridge: items })} onFindRecipes={() => show('recipes')} />
       ) : (
         <RecipeBuilderScreen
-          service={recipes} practice={recipesArePractice} fridge={fridge} preferences={preferences} remainingToday={left}
+          service={recipes} practice={isPractice} fridge={fridge} preferences={preferences} remainingToday={left}
           onAddMissing={(r) => addToList(grocery.addMissing(shopping, r), 'this recipe')}
           onLog={(r, meal) => void log(r, meal)}
           onCooked={cooked}

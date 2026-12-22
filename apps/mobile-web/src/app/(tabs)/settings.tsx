@@ -82,7 +82,7 @@ export default function SettingsScreen() {
           <Card>
             <Txt variant="heading">Your data</Txt>
             <Txt muted>Everything is kept on this device only. Clearing the app or browser data removes it.</Txt>
-            <Button label="Download a copy" kind="secondary" onPress={() => void exportAll().then((t) => saveTextFile('countable-export.json', t)).catch(() => notify({ text: 'The copy could not be made. Try again.' }))} />
+            <Button label="Download a copy" kind="secondary" onPress={() => void exportAll().then((t) => saveTextFile('countable-export.json', t)).catch(() => notify({ text: 'The copy was not saved. Try again.' }))} />
             {confirming ? (
               <View style={{ gap: 8 }}>
                 <Txt>Delete your diary, weights, goals and foods? This can't be undone.</Txt>
