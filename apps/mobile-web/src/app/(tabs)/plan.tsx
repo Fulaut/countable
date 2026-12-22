@@ -49,8 +49,11 @@ export default function PlanScreen() {
 
   function cooked(recipe: Recipe) {
     const before: FridgeItem[] = fridge;
-    update({ fridge: consumeIngredients(fridge, recipe) });
-    notify({ text: 'Fridge updated', undo: () => update({ fridge: before }) });
+    const { items, check } = consumeIngredients(fridge, recipe);
+    update({ fridge: items });
+    notify({
+      text: check.length ? `Fridge updated. Check how much is left: ${check.map((i) => i.name).join(', ')}` : 'Fridge updated', undo: () => update({ fridge: before }),
+    });
   }
 
   return (
