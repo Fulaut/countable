@@ -22,6 +22,9 @@ export interface Core {
   recipes: Recipe[];
   plans: DayPlan[];
   shopping: ShoppingListItem[];
+  /** List items the person was asked about once and chose to keep. */
+  keptItemIds: string[];
+  postalCode: string;
 }
 
 export const emptyCore: Core = {
@@ -36,6 +39,8 @@ export const emptyCore: Core = {
   recipes: [],
   plans: [],
   shopping: [],
+  keptItemIds: [],
+  postalCode: '',
 };
 
 export interface Notice {
@@ -70,6 +75,7 @@ export const newId = () => `${Date.now().toString(36)}${Math.random().toString(3
 const pickCore = (s: AppState): Core => ({
   version: 1, profile: s.profile, goal: s.goal, preferences: s.preferences, weights: s.weights,
   customFoods: s.customFoods, recents: s.recents, fridge: s.fridge, recipes: s.recipes, plans: s.plans, shopping: s.shopping,
+  keptItemIds: s.keptItemIds, postalCode: s.postalCode,
 });
 
 export function createAppStore(kv: KeyValueStore) {

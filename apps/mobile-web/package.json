@@ -27,7 +27,8 @@
     "react-native-worklets": "0.13.3",
     "zustand": "^5.1.1",
     "@countable/food-data": "*",
-    "@countable/ui": "*"
+    "@countable/ui": "*",
+    "@countable/grocery": "*"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

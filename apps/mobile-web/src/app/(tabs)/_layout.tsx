@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../../components/icons';
 const TABS = [
   { name: 'index', href: '/', label: 'Diary', icon: 'diary' },
   { name: 'nutrients', href: '/nutrients', label: 'Nutrients', icon: 'nutrients' },
+  { name: 'shopping', href: '/shopping', label: 'Groceries', icon: 'shopping' },
   { name: 'progress', href: '/progress', label: 'Progress', icon: 'progress' },
   { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
 ] as const satisfies readonly { name: string; href: string; label: string; icon: IconName }[];

@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, useColorScheme, View } from 'react-native';
 import { NoticeBar } from '../components/NoticeBar';
+import { warmUpFoods } from '../services';
 import { useApp } from '../state/store';
 
 void SplashScreen.preventAutoHideAsync();
@@ -27,6 +28,11 @@ export default function RootLayout() {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (!waiting) void SplashScreen.hideAsync(); }, [waiting]);
+  useEffect(() => {
+    if (!onboarded) return;
+    const timer = setTimeout(warmUpFoods, 800);
+    return () => clearTimeout(timer);
+  }, [onboarded]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => { if (next === 'active') void refresh(); });
     return () => sub.remove();
@@ -52,6 +58,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={onboarded}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="checkout" />
           <Stack.Screen name="add" options={{ presentation: 'modal' }} />
           <Stack.Screen name="entry" options={{ presentation: 'modal' }} />
           <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
