@@ -168,6 +168,10 @@ export interface PlannedMeal {
   recipe: Recipe;
   /** How many servings the person eats. The recipe may make more. */
   servings: number;
+  /** When it was added to the diary. */
+  loggedAt?: Timestamp;
+  /** When its missing ingredients went on the shopping list. */
+  listedAt?: Timestamp;
 }
 
 /** A day of meals and snacks built to reach the person's targets. */
