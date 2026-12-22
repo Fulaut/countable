@@ -31,15 +31,23 @@ export default function PlanScreen() {
   const left = useMemo(() => remaining(goal!, eaten), [goal, eaten]);
   const plan = plans.find((p) => p.day === today) ?? null;
 
-  const savePlan = (next: DayPlan) =>
-    update({ plans: [...plans.filter((p) => p.day !== next.day), next].sort((a, b) => a.day.localeCompare(b.day)).slice(-MAX_PLANS) });
+  // Reads the store at the time of the change: the plan screen saves right after its other callbacks.
+  const savePlan = (next: DayPlan) => {
+    const others = useApp.getState().plans.filter((p) => p.day !== next.day);
+    update({ plans: [...others, next].sort((a, b) => a.day.localeCompare(b.day)).slice(-MAX_PLANS) });
+  };
+  /** After undoing a grocery add, those meals can be added again. */
+  function unlist(mealIds: Set<string>) {
+    const saved = useApp.getState().plans.find((p) => p.day === today);
+    if (saved) savePlan({ ...saved, meals: saved.meals.map((m) => (mealIds.has(m.id) ? { ...m, listedAt: undefined } : m)) });
+  }
 
-  function addToList(list: typeof shopping, what: string) {
+  function addToList(list: typeof shopping, what: string, onUndo?: () => void) {
     const added = list.length - shopping.length;
     update({ shopping: list });
     notify({
       text: added > 0 ? `Added ${added} ${added === 1 ? 'item' : 'items'} to your grocery list` : `Your grocery list already covers ${what}`,
-      undo: () => update({ shopping }),
+      undo: () => { update({ shopping }); onUndo?.(); },
     });
   }
 
@@ -69,7 +77,7 @@ export default function PlanScreen() {
         <DayPlanScreen
           service={recipes} practice={isPractice} day={today} goal={goal!} fridge={fridge} preferences={preferences} eaten={eaten}
           plan={plan} onPlanChange={savePlan}
-          onAddMissing={(p) => addToList(grocery.addMissingFromPlan(shopping, p), 'this plan')}
+          onAddMissing={(p) => addToList(grocery.addMissingFromPlan(shopping, p), 'this plan', () => unlist(new Set(p.meals.map((m) => m.id))))}
           onLogMeal={(m) => void log(m.recipe, m.meal, m.servings)}
         />
       ) : view === 'fridge' ? (
