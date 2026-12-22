@@ -1,27 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { z } from 'zod';
+import { Draft } from './draft';
 import { ModelOutputError, type RecipeModel } from './output';
-
-const Draft = z.object({
-  recipes: z.array(z.object({
-    slot: z.string().nullable(),
-    title: z.string(),
-    summary: z.string(),
-    prepMinutes: z.number(),
-    cookMinutes: z.number(),
-    ingredients: z.array(z.object({
-      name: z.string(),
-      foodName: z.string(),
-      amount: z.number(),
-      unit: z.enum(['g', 'kg', 'ml', 'l', 'oz', 'lb', 'tsp', 'tbsp', 'cup', 'each']),
-      grams: z.number(),
-      fridgeItemId: z.string().nullable(),
-      optional: z.boolean(),
-    })),
-    steps: z.array(z.string()),
-  })),
-});
 
 export interface ClaudeOptions {
   /** Defaults to ANTHROPIC_API_KEY. Server only. */
