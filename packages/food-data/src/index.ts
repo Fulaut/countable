@@ -1,0 +1,13 @@
+export * from './types';
+export * from './nutrients';
+export * from './units';
+export * from './nutrition';
+export * from './ingredients';
+export { normalizeBarcode } from './barcode';
+export { FoodDataError } from './http';
+export { createFoodData, memoryCache, remoteFoodData, type Cache, type FoodDataOptions } from './client';
+export { decodeDataset, type Dataset } from './dataset';
+export { usdaSource, USDA_ATTRIBUTION, type UsdaOptions } from './sources/usda';
+export { openFoodFactsSource, OFF_ATTRIBUTION, type OffOptions } from './sources/off';
+export { localSource } from './sources/local';
+export { createFoodDataService, type FoodDataServiceOptions } from './service';
