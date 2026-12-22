@@ -1,6 +1,6 @@
 import {
   NUTRIENT_IDS, scaleNutrients,
-  type FoodPreferences, type FridgeItem, type NutrientProfile, type Recipe, type RecipeIngredient, type RecipeRequest,
+  type FoodPreferences, type MeasureUnit, type FridgeItem, type NutrientProfile, type Recipe, type RecipeIngredient, type RecipeRequest,
 } from '@countable/shared';
 import type { DetailedFood, DraftIngredient, DraftRecipe } from '../types';
 import { checkRecipe, matchesAny } from './diet';
@@ -91,6 +91,12 @@ export async function prepareRecipe(
 
 export const perServing = (p: Prepared): NutrientProfile => scaleNutrients(totalNutrients(p.rows).nutrients, 1 / p.servings);
 
+/** Amounts a person can measure: 5 g steps, quarter spoons and cups. */
+function roundFor(amount: number, unit: MeasureUnit): number {
+  const step = unit === 'g' || unit === 'ml' ? (amount < 20 ? 1 : 5) : ['tsp', 'tbsp', 'cup'].includes(unit) ? 0.25 : 0.05;
+  return Math.max(step, Math.round(amount / step) * step);
+}
+
 /** The same dish in a different size, with countable things kept to halves or wholes. */
 export function resize(p: Prepared, factor: number): Prepared {
   if (factor === 1) return p;
@@ -99,6 +105,7 @@ export function resize(p: Prepared, factor: number): Prepared {
     rows: p.rows.map((r) => {
       let amount = r.draft.amount * factor;
       if (r.draft.unit === 'each') amount = Math.max(0.5, amount < 3 ? Math.round(amount * 2) / 2 : Math.round(amount));
+      else amount = roundFor(amount, r.draft.unit);
       const f = amount / r.draft.amount;
       return { ...r, draft: { ...r.draft, amount }, grams: r.grams * f, value: r.value === null ? null : r.value * f };
     }),
