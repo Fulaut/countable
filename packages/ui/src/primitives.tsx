@@ -3,13 +3,13 @@ import {
   Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
-import { radius, space, useColors, useIsWide } from './theme';
+import { font, radius, space, useColors, useIsWide } from './theme';
 
 const variants = {
-  title: { fontSize: 26, lineHeight: 32, fontWeight: '700' },
-  heading: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
-  body: { fontSize: 15, lineHeight: 22 },
-  small: { fontSize: 13, lineHeight: 18 },
+  title: { fontSize: 28, lineHeight: 34, fontFamily: font.black, letterSpacing: -0.4 },
+  heading: { fontSize: 18, lineHeight: 24, fontFamily: font.black },
+  body: { fontSize: 15, lineHeight: 22, fontFamily: font.regular },
+  small: { fontSize: 13, lineHeight: 18, fontFamily: font.regular },
 } satisfies Record<string, TextStyle>;
 
 export function Txt({
@@ -23,7 +23,7 @@ export function Txt({
       style={[
         variants[variant],
         { color: color ?? (muted ? c.textMuted : c.text), fontVariant: ['tabular-nums'] },
-        bold && { fontWeight: '600' },
+        bold && !heading && { fontFamily: font.semibold },
         style,
       ]}
       {...rest}
@@ -31,11 +31,25 @@ export function Txt({
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** `kind="label"` is the inked frame of a nutrition label. Use it once per screen, for the main panel. */
+export function Card({ children, style, kind = 'plain' }: { children: ReactNode; style?: StyleProp<ViewStyle>; kind?: 'plain' | 'label' }) {
   const c = useColors();
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }, style]}>{children}</View>
+    <View
+      style={[
+        styles.card, { backgroundColor: c.surface, borderColor: c.border },
+        kind === 'label' && { borderColor: c.text, borderWidth: 2, borderRadius: 4 }, style,
+      ]}
+    >
+      {children}
+    </View>
   );
+}
+
+/** The heavy and light bars that divide a nutrition label. */
+export function Rule({ weight = 'light' }: { weight?: 'heavy' | 'medium' | 'light' }) {
+  const c = useColors();
+  return <View style={{ height: { heavy: 10, medium: 5, light: 1 }[weight], backgroundColor: c.text }} />;
 }
 
 export function Button({
@@ -62,7 +76,7 @@ export function Button({
         styles.button, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 }, style,
       ]}
     >
-      <Text style={{ color: fg, fontSize: 15, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: fg, fontSize: 15, fontFamily: font.semibold }}>{label}</Text>
     </Pressable>
   );
 }
@@ -78,7 +92,7 @@ export function Field({
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={c.textMuted}
-          style={[{ flex: 1, minWidth: 0, color: c.text, fontSize: 16, paddingVertical: 10 }, style]}
+          style={[{ flex: 1, minWidth: 0, color: c.text, fontFamily: font.regular, fontSize: 16, paddingVertical: 10 }, style]}
           {...input}
         />
         {suffix ? <Txt variant="small" muted>{suffix}</Txt> : null}

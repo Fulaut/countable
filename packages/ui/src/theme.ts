@@ -1,11 +1,12 @@
 import { useColorScheme, useWindowDimensions } from 'react-native';
 
+/** Printed-label look: near-black ink on white, produce colours only where they mean something. */
 const light = {
-  bg: '#F4F6F3',
+  bg: '#EEF1EC',
   surface: '#FFFFFF',
-  sunken: '#E9EEE8',
-  border: '#D6DED5',
-  text: '#17231C',
+  sunken: '#E3E8E1',
+  border: '#CBD3C9',
+  text: '#121A15',
   textMuted: '#56645B',
   accent: '#1F6B45',
   onAccent: '#FFFFFF',
@@ -37,8 +38,15 @@ const dark: Colors = {
   danger: '#F2938C',
 };
 
+/** Archivo, one family per weight because React Native does not pick weights itself. */
+export const font = {
+  regular: 'Archivo_400Regular',
+  semibold: 'Archivo_600SemiBold',
+  black: 'Archivo_800ExtraBold',
+} as const;
+
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 12, pill: 999 } as const;
+export const radius = { sm: 6, md: 8, pill: 999 } as const;
 
 export function useColors(): Colors {
   return useColorScheme() === 'dark' ? dark : light;

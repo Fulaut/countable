@@ -31,7 +31,16 @@
           "image": "./assets/icon-foreground.png",
           "imageWidth": 120
         }
-      ]
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan food barcodes.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-font"
     ],
     "experiments": {
       "reactCompiler": true

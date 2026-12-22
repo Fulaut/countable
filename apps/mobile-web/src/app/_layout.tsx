@@ -1,0 +1,67 @@
+import { Button, Txt, useColors } from '@countable/ui';
+import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
+import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
+import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { AppState, useColorScheme, View } from 'react-native';
+import { NoticeBar } from '../components/NoticeBar';
+import { useApp } from '../state/store';
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const c = useColors();
+  const dark = useColorScheme() === 'dark';
+  const status = useApp((s) => s.status);
+  const load = useApp((s) => s.load);
+  const refresh = useApp((s) => s.refresh);
+  const onboarded = useApp((s) => s.goal !== null);
+
+  const [fontsLoaded, fontError] = useFonts({ Archivo_400Regular, Archivo_600SemiBold, Archivo_800ExtraBold });
+  // A missing font falls back to the system one; it must not block the app.
+  const waiting = status === 'loading' || (!fontsLoaded && !fontError);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (!waiting) void SplashScreen.hideAsync(); }, [waiting]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => { if (next === 'active') void refresh(); });
+    return () => sub.remove();
+  }, [refresh]);
+
+  if (waiting) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (status === 'failed') {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+        <Txt variant="heading">Your diary could not be opened</Txt>
+        <Txt muted style={{ textAlign: 'center', maxWidth: 420 }}>
+          Nothing has been changed or deleted. In a private browser window, storage may be turned off.
+        </Txt>
+        <Button label="Try again" onPress={() => void load()} />
+      </View>
+    );
+  }
+
+  const base = dark ? DarkTheme : DefaultTheme;
+  return (
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.bg, card: c.surface, text: c.text, border: c.border, primary: c.accent } }}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={onboarded}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="add" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="entry" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="custom-food" options={{ presentation: 'modal' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!onboarded}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+      </Stack>
+      <NoticeBar />
+    </ThemeProvider>
+  );
+}
