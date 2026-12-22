@@ -4,7 +4,7 @@
  */
 import type { NutrientProfile } from './nutrients';
 import type {
-  DayKey, Food, FoodPreferences, FridgeItem, Meal, Recipe, RecipeIngredient, ShoppingListItem,
+  DayKey, DayPlan, Food, FoodPreferences, FridgeItem, Goal, Meal, PlannedMeal, Recipe, RecipeIngredient, ShoppingListItem,
 } from './types';
 
 export interface RequestOptions {
@@ -37,9 +37,27 @@ export interface RecipeRequest {
   count?: number;
 }
 
+export interface DayPlanRequest {
+  day: DayKey;
+  goal: Goal;
+  fridge: FridgeItem[];
+  preferences: FoodPreferences;
+  /** What the person has already eaten that day. The plan fills the rest. */
+  eaten?: NutrientProfile;
+  /** Which meals to plan. Default is three meals and two snacks. */
+  slots?: Meal[];
+  /** Kept as they are, when the person asks to change only the others. */
+  keep?: PlannedMeal[];
+  /** Titles not to suggest again. */
+  avoidTitles?: string[];
+  maxMinutesPerMeal?: number;
+  note?: string;
+}
+
 /** packages/recipes. Model keys stay on a server; the app never holds one. */
 export interface RecipeService {
   suggest(request: RecipeRequest, options?: RequestOptions): Promise<Recipe[]>;
+  planDay(request: DayPlanRequest, options?: RequestOptions): Promise<DayPlan>;
 }
 
 /** A gentle swap for something on the list the person said they crave. */
@@ -61,6 +79,8 @@ export interface CheckoutHandoff {
 export interface GroceryService {
   /** Merge what a recipe is missing into the list, adding up duplicates. */
   addMissing(list: ShoppingListItem[], recipe: Recipe): ShoppingListItem[];
+  /** The same for a whole day, so shared ingredients end up on one line. */
+  addMissingFromPlan(list: ShoppingListItem[], plan: DayPlan): ShoppingListItem[];
   cravingSwaps(list: ShoppingListItem[], preferences: FoodPreferences): CravingSwap[];
   createHandoff(
     list: ShoppingListItem[],

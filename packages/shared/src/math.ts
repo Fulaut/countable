@@ -1,5 +1,5 @@
 import { NUTRIENT_IDS, type NutrientId, type NutrientProfile } from './nutrients';
-import type { DiaryEntry, Food, Recipe, Serving } from './types';
+import type { DayPlan, DiaryEntry, Food, Recipe, Serving } from './types';
 
 export function scaleNutrients(profile: NutrientProfile, factor: number): NutrientProfile {
   const out: NutrientProfile = {};
@@ -55,4 +55,9 @@ export function recipeAsFood(recipe: Recipe): Food {
     nutrients: recipe.nutrientsPerServing,
     servings: [{ id: 'serving', label: '1 serving', amount: 100 }],
   };
+}
+
+/** What the person gets from eating the whole plan. */
+export function planNutrients(plan: DayPlan): NutrientSum {
+  return sumNutrients(plan.meals.map((m) => scaleNutrients(m.recipe.nutrientsPerServing, m.servings)));
 }

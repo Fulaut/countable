@@ -1,5 +1,5 @@
 import type {
-  DayKey, DiaryEntry, Food, FoodPreferences, FridgeItem, Goal, Meal, Recipe, ShoppingListItem, UserProfile, WeightEntry,
+  DayKey, DayPlan, DiaryEntry, Food, FoodPreferences, FridgeItem, Goal, Meal, Recipe, ShoppingListItem, UserProfile, WeightEntry,
 } from '@countable/shared';
 import { create } from 'zustand';
 import { upsertWeight, type DiaryDays } from '../domain/diary';
@@ -20,6 +20,7 @@ export interface Core {
   recents: Food[];
   fridge: FridgeItem[];
   recipes: Recipe[];
+  plans: DayPlan[];
   shopping: ShoppingListItem[];
 }
 
@@ -33,6 +34,7 @@ export const emptyCore: Core = {
   recents: [],
   fridge: [],
   recipes: [],
+  plans: [],
   shopping: [],
 };
 
@@ -67,7 +69,7 @@ export const newId = () => `${Date.now().toString(36)}${Math.random().toString(3
 
 const pickCore = (s: AppState): Core => ({
   version: 1, profile: s.profile, goal: s.goal, preferences: s.preferences, weights: s.weights,
-  customFoods: s.customFoods, recents: s.recents, fridge: s.fridge, recipes: s.recipes, shopping: s.shopping,
+  customFoods: s.customFoods, recents: s.recents, fridge: s.fridge, recipes: s.recipes, plans: s.plans, shopping: s.shopping,
 });
 
 export function createAppStore(kv: KeyValueStore) {

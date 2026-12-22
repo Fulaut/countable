@@ -160,6 +160,28 @@ export interface Recipe {
   createdAt: Timestamp;
 }
 
+export interface PlannedMeal {
+  id: string;
+  /** Several entries may use 'snacks', for snacks between meals. */
+  meal: Meal;
+  /** Snacks are recipes too, even when it is only yogurt and berries. */
+  recipe: Recipe;
+  /** How many servings the person eats. The recipe may make more. */
+  servings: number;
+}
+
+/** A day of meals and snacks built to reach the person's targets. */
+export interface DayPlan {
+  id: string;
+  day: DayKey;
+  /** What the plan was aiming for, such as energy 2600 and protein 200. */
+  aimedFor: NutrientProfile;
+  meals: PlannedMeal[];
+  /** For example, that the plan falls short of a target, and by how much. */
+  warnings?: string[];
+  createdAt: Timestamp;
+}
+
 // ---------------------------------------------------------------- Shopping
 
 export type Aisle =
