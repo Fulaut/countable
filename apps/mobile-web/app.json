@@ -40,8 +40,16 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan food barcodes.",
+          "cameraPermission": "Scan food barcodes and photograph the food you have at home.",
           "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Scan food barcodes and photograph the food you have at home.",
+          "photosPermission": "Choose a photo of the food you have at home.",
           "microphonePermission": false
         }
       ],
