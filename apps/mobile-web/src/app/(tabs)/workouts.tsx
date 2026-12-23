@@ -59,7 +59,10 @@ export default function WorkoutsScreen() {
 
   return (
     <Screen>
-      <DaySwitcher day={day} today={today} onChange={goTo} />
+      <View>
+        <Txt bold color={c.accentText}>Workouts</Txt>
+        <DaySwitcher day={day} today={today} onChange={goTo} />
+      </View>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
         <View style={{ flex: wide ? 1 : undefined, gap: 16, minWidth: 0 }}>
           {onDay.map((w) => <WorkoutCard key={w.id} workout={w} units={units} />)}
