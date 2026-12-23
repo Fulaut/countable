@@ -44,6 +44,7 @@ export default function Onboarding() {
       preferences: { ...preferences, diet, allergies: splitList(allergies), cravings: splitList(cravings) },
       weights: [{ day: toDayKey(new Date()), kg: p.weightKg }],
     });
+    router.replace('/');
   }
 
   return (

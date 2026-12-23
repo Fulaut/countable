@@ -1,8 +1,10 @@
 import { radius, Txt, useColors, useIsWide } from '@countable/ui';
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
+import { Redirect } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/icons';
+import { useApp } from '../../state/store';
 
 const TABS = [
   { name: 'index', href: '/', label: 'Diary', icon: 'diary' },
@@ -22,6 +24,8 @@ export default function TabsLayout() {
   const c = useColors();
   const wide = useIsWide();
   const insets = useSafeAreaInsets();
+  const onboarded = useApp((s) => s.goal !== null);
+  if (!onboarded) return <Redirect href="/onboarding" />;
   return (
     <Tabs style={{ flex: 1, flexDirection: wide ? 'row-reverse' : 'column', backgroundColor: c.bg, paddingTop: insets.top }}>
       <View style={{ flex: 1, minWidth: 0 }}>

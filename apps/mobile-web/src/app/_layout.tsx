@@ -72,8 +72,9 @@ function App() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.bg, card: c.surface, text: c.text, border: c.border, primary: c.accent } }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
+        {/* Sends new people to onboarding by itself. A guard here would send them to the account screen. */}
+        <Stack.Screen name="(tabs)" />
         <Stack.Protected guard={onboarded}>
-          <Stack.Screen name="(tabs)" />
           <Stack.Screen name="checkout" />
           <Stack.Screen name="add" options={{ presentation: 'modal' }} />
           <Stack.Screen name="entry" options={{ presentation: 'modal' }} />
