@@ -8,6 +8,7 @@ import { MEAL_LABEL } from '../../components/PortionForm';
 import { useEntries, useToday } from '../../components/useDay';
 import { remaining, summarize } from '../../domain/diary';
 import { grocery } from '../../services';
+import { choosePhoto, takePhoto } from '../../services/photo';
 import { useRecipes } from '../../services/recipes';
 import { useApp } from '../../state/store';
 
@@ -24,7 +25,7 @@ export default function PlanScreen() {
   const view: ViewName = VIEWS.find((v) => v.value === params.view)?.value ?? 'plan';
   const show = (next: ViewName) => router.setParams({ view: next });
 
-  const { service: recipes, isPractice } = useRecipes();
+  const { service: recipes, isPractice, readPhoto } = useRecipes();
   const { goal, preferences, fridge, plans, shopping, recipeRatings, rateRecipe, update, logFood, notify } = useApp();
   const entries = useEntries(today);
   const eaten = useMemo(() => summarize(entries ?? []).totals, [entries]);
@@ -81,7 +82,10 @@ export default function PlanScreen() {
           onLogMeal={(m) => void log(m.recipe, m.meal, m.servings)}
         />
       ) : view === 'fridge' ? (
-        <FridgeScreen items={fridge} onChange={(items) => update({ fridge: items })} onFindRecipes={() => show('recipes')} />
+        <FridgeScreen
+          items={fridge} onChange={(items) => update({ fridge: items })} onFindRecipes={() => show('recipes')}
+          photo={readPhoto ? { take: takePhoto, choose: choosePhoto, recognize: readPhoto } : undefined}
+        />
       ) : (
         <RecipeBuilderScreen
           service={recipes} practice={isPractice} fridge={fridge} preferences={preferences} remainingToday={left}

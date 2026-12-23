@@ -9,14 +9,15 @@ What is in the fridge, recipes made from it, and a whole day planned to meet cal
 
 ## Running the server part
 
-`createRecipeHandler` is a standard `Request` to `Response` function for `POST /recipes/generate` and `POST /recipes/plan`.
+`createRecipeHandler` is a standard `Request` to `Response` function for `POST /recipes/generate`, `POST /recipes/plan` and `POST /recipes/photo`.
 
 ```ts
 import { createFoodDataService } from '@countable/food-data';
-import { claudeModel, createRecipeHandler } from '@countable/recipes/server';
+import { claudeModel, claudePhotoModel, createRecipeHandler } from '@countable/recipes/server';
 
 const handler = createRecipeHandler({
   model: claudeModel(),            // reads ANTHROPIC_API_KEY
+  photoModel: claudePhotoModel(),  // leave out to turn photos off
   foods: createFoodDataService(),
   authorize: async (request) => null, // return { userId } for a signed-in person
   allow: async (userId) => true,   // return false to limit how often one person asks
@@ -27,6 +28,12 @@ const handler = createRecipeHandler({
 In the app, `createRecipeClient({ baseUrl })` talks to it. Until there is a server, `createPracticeRecipeService(foods)` gives sample recipes through the same checks.
 
 `claudeModel` uses `claude-opus-5-6`, which keeps requests for 30 days. Pass `model` to use another one. If Claude's safety check declines a request, another Claude model answers it (`fallbacks`).
+
+## Food from a photo
+
+`FridgeScreen` shows the photo buttons only when it gets `photo`: a way to take or choose a picture, and `recognize`, such as `recognizeFood` of `createRecipeClient`. Send a JPEG of at most about 3.7 MB, ideally with a long edge of 1600 to 2000 pixels. Host the handler where requests of 5 MB are allowed.
+
+Nothing goes into the fridge until the person confirms the list. Foods the model is unsure about start left out. A food that is already listed gets the new amount, so photographing the same shelf twice does not double it. This package does not store photos, but Claude keeps requests as described above.
 
 ## What is checked in code
 

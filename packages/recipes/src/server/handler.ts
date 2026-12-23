@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isDay } from '../core/fridge';
 import type { RecipeErrorCode } from '../client';
 import { ModelOutputError } from './output';
+import type { PhotoModel } from './photo';
 import { planDay } from './plan';
 import { NoRecipeError, suggestRecipes, type SuggestDeps } from './suggest';
 
@@ -67,7 +68,16 @@ const Plan = z.object({
   maxMinutesPerMeal: num.min(5).max(600).optional(),
 });
 
+const Photo = z.object({
+  photo: z.object({
+    base64: z.string().min(100).max(5_000_000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+    mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  }),
+});
+
 export interface HandlerDeps extends SuggestDeps {
+  /** Turns on POST /recipes/photo. The photo goes to this model and is not stored here. */
+  photoModel?: PhotoModel;
   /** Who is asking, or null to refuse. Required, because every call costs money. */
   authorize: (request: Request) => Promise<{ userId: string } | null>;
   /** Return false when this person has asked too often. */
@@ -76,29 +86,35 @@ export interface HandlerDeps extends SuggestDeps {
 }
 
 const MAX_BODY = 100_000;
+const MAX_PHOTO_BODY = 5_100_000;
 
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const fail = (status: number, error: RecipeErrorCode) => reply(status, { error });
 
-/** POST /recipes/generate and /recipes/plan as a standard Request to Response function, for any server that speaks fetch. */
+/** POST /recipes/generate, /recipes/plan and /recipes/photo as a standard Request to Response function, for any server that speaks fetch. */
 export function createRecipeHandler(deps: HandlerDeps): (request: Request) => Promise<Response> {
   return async (request) => {
-    const path = /\/recipes\/(?:generate|plan)$/.exec(new URL(request.url).pathname)?.[0];
-    if (!path) return fail(404, 'bad_request');
+    const path = /\/recipes\/(?:generate|plan|photo)$/.exec(new URL(request.url).pathname)?.[0];
+    if (!path || (path === '/recipes/photo' && !deps.photoModel)) return fail(404, 'bad_request');
     if (request.method !== 'POST') return fail(405, 'bad_request');
     try {
       const user = await deps.authorize(request);
       if (!user) return fail(401, 'signed_out');
       if (deps.allow && !(await deps.allow(user.userId))) return fail(429, 'too_many');
-      if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) return fail(413, 'bad_request');
+      const maxBody = path === '/recipes/photo' ? MAX_PHOTO_BODY : MAX_BODY;
+      if (Number(request.headers.get('content-length') ?? 0) > maxBody) return fail(413, 'bad_request');
       const raw = await request.text();
-      if (raw.length > MAX_BODY) return fail(413, 'bad_request');
+      if (raw.length > maxBody) return fail(413, 'bad_request');
       let json: unknown;
       try {
         json = JSON.parse(raw);
       } catch {
         return fail(400, 'bad_request');
+      }
+      if (path === '/recipes/photo') {
+        const parsed = Photo.safeParse(json);
+        return parsed.success ? reply(200, { foods: await deps.photoModel!(parsed.data.photo, { signal: request.signal }) }) : fail(400, 'bad_request');
       }
       if (path === '/recipes/plan') {
         const parsed = Plan.safeParse(json);
