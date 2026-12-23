@@ -2,7 +2,9 @@ export { createRecipeClient, RecipeError, type RecipeClientOptions, type RecipeE
 export { addFridgeItem, consumeIngredients, daysLeft, expiryState, sortByExpiry, type ExpiryState } from './core/fridge';
 export { formatMeasure } from './core/units';
 export { createPracticeRecipeService } from './practice';
+export type { FoodPhoto, PhotoModel, SeenFood } from './server/photo';
 export { DayPlanScreen, type DayPlanScreenProps } from './ui/DayPlanScreen';
 export { FridgeScreen, type FridgeScreenProps } from './ui/FridgeScreen';
+export { PhotoError, type PhotoSource, type PickedPhoto } from './ui/PhotoAdd';
 export { RecipeBuilderScreen, type RecipeBuilderScreenProps } from './ui/RecipeBuilderScreen';
-export { createRecipeServiceWithModel, draftFormat, parseDrafts, ModelOutputError, type RecipeModel } from './withModel';
+export { createRecipeServiceWithModel, draftFormat, parseDrafts, ModelOutputError, PHOTO_PROMPT, readSeen, seenFormat, type RecipeModel } from './withModel';

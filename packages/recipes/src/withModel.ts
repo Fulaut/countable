@@ -7,6 +7,7 @@ import { suggestRecipes } from './server/suggest';
 import type { DraftRecipe, RecipeFoods } from './types';
 
 export { ModelOutputError, type RecipeModel };
+export { PHOTO_PROMPT, readSeen, seenFormat } from './server/photo';
 
 /**
  * The recipe service running where it is called, with a model you supply. For hosts that give the

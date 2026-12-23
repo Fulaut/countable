@@ -5,18 +5,20 @@ import { Button, Card, Choice, Field, Screen, Txt, space, useColors, useIsWide }
 import { addFridgeItem, daysLeft, expiryState, isDay, localDay, sortByExpiry } from '../core/fridge';
 import { formatMeasure } from '../core/units';
 import { makeId } from '../server/output';
+import { PhotoAdd, type PhotoSource } from './PhotoAdd';
+import { UNITS } from './units';
 
 export interface FridgeScreenProps {
   items: FridgeItem[];
   onChange: (items: FridgeItem[]) => void;
+  /** Lets people add food from a photo. Leave it out where no AI can look at photos. */
+  photo?: PhotoSource;
   /** Shows a button that takes the person to recipes. */
   onFindRecipes?: () => void;
 }
 
 type Place = FridgeItem['location'];
 const PLACES = [{ value: 'fridge', label: 'Fridge' }, { value: 'freezer', label: 'Freezer' }, { value: 'pantry', label: 'Pantry' }] as const;
-const UNITS: { value: MeasureUnit; label: string }[] = (['each', 'g', 'kg', 'oz', 'lb', 'ml', 'l', 'cup'] as const)
-  .map((u) => ({ value: u, label: u === 'each' ? 'items' : u }));
 const USE_BY = [
   { value: 'none', label: 'No date' }, { value: '2', label: '2 days' }, { value: '5', label: '5 days' },
   { value: '14', label: '2 weeks' }, { value: 'date', label: 'Pick a date' },
@@ -31,7 +33,7 @@ function inDays(n: number): string {
   return localDay(d);
 }
 
-export function FridgeScreen({ items, onChange, onFindRecipes }: FridgeScreenProps) {
+export function FridgeScreen({ items, onChange, photo, onFindRecipes }: FridgeScreenProps) {
   const c = useColors();
   const wide = useIsWide();
   const today = localDay();
@@ -87,6 +89,7 @@ export function FridgeScreen({ items, onChange, onFindRecipes }: FridgeScreenPro
   return (
     <Screen>
       <Txt variant="title">Your fridge</Txt>
+      {photo ? <PhotoAdd source={photo} items={items} places={PLACES} onChange={onChange} onFindRecipes={onFindRecipes} /> : null}
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: space.lg, alignItems: wide ? 'flex-start' : 'stretch' }}>
         <Card style={wide ? { width: 340 } : undefined}>
           <Txt variant="heading">{form.id ? 'Edit food' : 'Add food'}</Txt>
