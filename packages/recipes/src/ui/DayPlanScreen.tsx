@@ -118,7 +118,7 @@ export function DayPlanScreen({
           {meals.map((m) => (
             <Card key={m.id} style={busy === 'all' || busy === m.id ? { opacity: 0.5 } : undefined}>
               <View>
-                <Txt variant="small" bold color={c.accent}>{NAMES[m.meal]}</Txt>
+                <Txt variant="small" bold color={c.accentText}>{NAMES[m.meal]}</Txt>
                 <RecipeView
                   recipe={m.recipe} servings={m.servings}
                   actions={(

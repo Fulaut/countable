@@ -34,10 +34,10 @@ writeFileSync(join(out, 'index.html'), `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Countable</title>
-<meta name="claude:search" content="A nutrition tracker in the browser, like MyFitnessPal or Cronometer. Set calorie and macro goals, search foods and log meals, see vitamins and minerals, plan a day of recipes and turn it into a grocery list. White cards with a bold black nutrition-label panel and green buttons.">
+<meta name="claude:search" content="A nutrition tracker in the browser, like MyFitnessPal or Cronometer. Set calorie and macro goals, search foods and log meals, see vitamins and minerals, plan a day of recipes and turn it into a grocery list. White cards with a bold black nutrition-label panel and blue buttons.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-html,body,#root{height:100%}body{margin:0;overflow:hidden;background:light-dark(#EEF1EC,#101613);color:light-dark(#121A15,#EDF3EE)}
+html,body,#root{height:100%}body{margin:0;overflow:hidden;background:light-dark(#EDF1F8,#10141E);color:light-dark(#0F1728,#EDF1FA)}
 :root{color-scheme:light dark}#root{display:flex;flex:1}
 #boot{margin:auto;font:16px system-ui,sans-serif}
 </style>

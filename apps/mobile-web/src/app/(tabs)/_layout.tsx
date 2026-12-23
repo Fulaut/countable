@@ -44,7 +44,7 @@ export default function TabsLayout() {
 /** On phones Settings opens from the diary header, but the route still needs its trigger here. */
 function NavItem({ label, icon, wide, hidden, isFocused, style: _style, ...props }: Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: IconName; wide: boolean; hidden: boolean }) {
   const c = useColors();
-  const color = isFocused ? c.accent : c.textMuted;
+  const color = isFocused ? c.accentText : c.textMuted;
   return (
     <Pressable
       {...props}

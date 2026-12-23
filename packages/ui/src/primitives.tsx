@@ -64,7 +64,7 @@ export function Button({
 }) {
   const c = useColors();
   const bg = { primary: c.accent, secondary: c.accentSoft, quiet: 'transparent', danger: 'transparent' }[kind];
-  const fg = { primary: c.onAccent, secondary: c.text, quiet: c.accent, danger: c.danger }[kind];
+  const fg = { primary: c.onAccent, secondary: c.text, quiet: c.accentText, danger: c.danger }[kind];
   return (
     <Pressable
       accessibilityRole="button"
