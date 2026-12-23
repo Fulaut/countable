@@ -9,7 +9,7 @@ export function close() {
   else router.replace('/');
 }
 
-export function ModalScreen({ title, children, maxWidth }: { title: string; children: ReactNode; maxWidth?: number }) {
+export function ModalScreen({ title, children, maxWidth, closeLabel = 'Cancel' }: { title: string; children: ReactNode; maxWidth?: number; closeLabel?: string }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (
@@ -17,7 +17,7 @@ export function ModalScreen({ title, children, maxWidth }: { title: string; chil
       <Screen maxWidth={maxWidth}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <Txt variant="title" style={{ flexShrink: 1 }}>{title}</Txt>
-          <Button label="Cancel" kind="quiet" onPress={close} />
+          <Button label={closeLabel} kind="quiet" onPress={close} />
         </View>
         {children}
       </Screen>

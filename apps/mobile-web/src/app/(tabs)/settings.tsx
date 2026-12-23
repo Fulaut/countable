@@ -1,4 +1,5 @@
 import { Button, Card, Choice, Field, Screen, Txt, useIsWide } from '@countable/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { BodyFields, bodyFrom, GoalFields, goalInputFrom, profileFrom, TargetFields, targetsFrom, type GoalForm, type TargetForm } from '../../components/ProfileFields';
@@ -8,6 +9,7 @@ import { energyAndMacros, planGoal, targetValue } from '../../domain/goals';
 import { DIETS, splitList } from '../../domain/preferences';
 import { fromKg, round } from '../../domain/units';
 import { saveTextFile } from '../../services/download';
+import { useAccount } from '../../account/session';
 import { useApp } from '../../state/store';
 
 const COLOR_MODES = [{ value: 'system', label: 'Same as device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const;
@@ -15,6 +17,8 @@ const COLOR_MODES = [{ value: 'system', label: 'Same as device' }, { value: 'lig
 export default function SettingsScreen() {
   const wide = useIsWide();
   const { profile, goal, preferences, weights, colorMode, update, notify, exportAll, deleteAll } = useApp();
+  const account = useAccount();
+  const signedIn = account.status === 'signedIn';
   const year = new Date().getFullYear();
 
   const currentTargets = (g = goal!): TargetForm => ({
@@ -69,6 +73,11 @@ export default function SettingsScreen() {
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
         <View style={{ flex: wide ? 1 : undefined, gap: 16 }}>
           <Card>
+            <Txt variant="heading">Account</Txt>
+            <Txt muted>{signedIn ? account.email ?? 'Signed in' : 'You are not signed in.'}</Txt>
+            <Button label={signedIn ? 'Manage account' : 'Create an account or sign in'} kind="secondary" onPress={() => router.push('/account')} />
+          </Card>
+          <Card>
             <Txt variant="heading">Daily targets</Txt>
             <TargetFields form={targets} onChange={setTargets} />
             <Button label="Save targets" disabled={!edited} onPress={saveTargets} />
@@ -87,13 +96,13 @@ export default function SettingsScreen() {
           </Card>
           <Card>
             <Txt variant="heading">Your data</Txt>
-            <Txt muted>Everything is kept on this device only. Clearing the app or browser data removes it.</Txt>
+            <Txt muted>{signedIn ? 'Your data is saved in your account and on this device.' : 'Everything is kept on this device only. Clearing the app or browser data removes it.'}</Txt>
             <Button label="Download a copy" kind="secondary" onPress={() => void exportAll().then((t) => saveTextFile('countable-export.json', t)).catch(() => notify({ text: 'The copy was not saved. Try again.' }))} />
             {confirming ? (
               <View style={{ gap: 8 }}>
-                <Txt>Delete your diary, workouts, weights, goals and foods? This can't be undone.</Txt>
+                <Txt>{`Delete your diary, workouts, weights, goals and foods${signedIn ? ' from your account and all your devices' : ''}? This can't be undone.`}</Txt>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                  <Button label="Delete everything" kind="danger" onPress={() => void deleteAll()} />
+                  <Button label="Delete everything" kind="danger" onPress={() => void deleteAll().catch(() => notify({ text: 'Nothing was deleted. Check your internet connection and try again.' }))} />
                   <Button label="Keep my data" kind="secondary" onPress={() => setConfirming(false)} />
                 </View>
               </View>

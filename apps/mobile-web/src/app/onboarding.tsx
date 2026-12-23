@@ -1,5 +1,6 @@
 import type { Diet, Goal, UserProfile } from '@countable/shared';
 import { Button, Card, Choice, Field, font, Rule, Screen, Txt, useColors } from '@countable/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +8,7 @@ import { BodyFields, emptyBody, GoalFields, goalInputFrom, profileFrom, TargetFi
 import { toDayKey } from '../domain/days';
 import { energyAndMacros, planGoal, targetValue } from '../domain/goals';
 import { DIETS, splitList } from '../domain/preferences';
+import { useAccount } from '../account/session';
 import { useApp } from '../state/store';
 
 const STEPS = ['About you', 'Your goal', 'Your food'] as const;
@@ -16,6 +18,7 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const update = useApp((s) => s.update);
   const preferences = useApp((s) => s.preferences);
+  const account = useAccount((s) => s.status);
   const year = new Date().getFullYear();
 
   const [step, setStep] = useState(0);
@@ -51,9 +54,13 @@ export default function Onboarding() {
           <Txt variant="title">{STEPS[step]}</Txt>
         </View>
 
+        {step === 0 && account === 'signedOut' ? (
+          <Button label="Create an account or sign in" kind="secondary" onPress={() => router.push('/account')} />
+        ) : null}
+
         {step === 0 ? (
           <Card>
-            <Txt muted>This sets your calorie and nutrient targets. It stays on this device.</Txt>
+            <Txt muted>{`This sets your calorie and nutrient targets. It stays ${account === 'signedIn' ? 'in your account' : 'on this device'}.`}</Txt>
             <BodyFields form={body} onChange={setBody} />
           </Card>
         ) : null}

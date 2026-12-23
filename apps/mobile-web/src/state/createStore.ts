@@ -75,6 +75,10 @@ export interface AppState extends Core, Training {
   load(): Promise<void>;
   /** Re-read what another tab may have changed. */
   refresh(): Promise<void>;
+  /** Show a record that came from the person's account. Writing it to the device is up to the caller. */
+  receive(key: string, text: string | null): void;
+  /** The newest value of a record as text, also when it isn't written yet. Undefined when it isn't in memory. */
+  current(key: string): string | undefined;
   loadDays(days: DayKey[]): Promise<void>;
   update(patch: Partial<Omit<Core, 'version'>>): void;
   rateRecipe(title: string, rating: number | undefined): void;
@@ -124,6 +128,7 @@ export function createAppStore(kv: KeyValueStore) {
       }
     }
     function save(key: string, value: () => string) {
+      kv.willSet?.(key);
       pending.set(key, value);
       draining ??= drain().finally(() => { draining = undefined; });
     }
@@ -163,7 +168,7 @@ export function createAppStore(kv: KeyValueStore) {
       async load() {
         try {
           const [core, training] = await Promise.all([readCore(), readTraining()]);
-          set({ ...core, ...training, status: 'ready' });
+          set({ ...core, ...training, diary: {}, status: 'ready' });
         } catch {
           // Do not start empty: the next save would overwrite the person's data.
           set({ status: 'failed' });
@@ -178,6 +183,22 @@ export function createAppStore(kv: KeyValueStore) {
         } catch {
           // Keep what is on screen.
         }
+      },
+
+      receive(key, text) {
+        if (key === CORE_KEY) set(text ? { ...emptyCore, ...(JSON.parse(text) as Core) } : emptyCore);
+        else if (key === TRAINING_KEY) set(text ? { ...emptyTraining, ...(JSON.parse(text) as Training) } : emptyTraining);
+        else {
+          const day = key.slice('diary:'.length);
+          if (get().diary[day]) set({ diary: { ...get().diary, [day]: text ? (JSON.parse(text) as DiaryEntry[]) : [] } });
+        }
+      },
+
+      current(key) {
+        if (key === CORE_KEY) return JSON.stringify(pickCore(get()));
+        if (key === TRAINING_KEY) return JSON.stringify(pickTraining(get()));
+        const day = get().diary[key.slice('diary:'.length)];
+        return day && JSON.stringify(day);
       },
 
       async loadDays(days) {

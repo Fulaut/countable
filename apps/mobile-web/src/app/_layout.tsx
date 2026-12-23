@@ -11,7 +11,8 @@ import { AppState, View } from 'react-native';
 import { NoticeBar } from '../components/NoticeBar';
 import { warmUpFoods } from '../services';
 import { storageIsTemporary } from '../state/kv';
-import { useApp } from '../state/store';
+import { startAccounts, syncSoon } from '../account/session';
+import { onSaved, useApp } from '../state/store';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -38,6 +39,11 @@ function App() {
   useEffect(() => {
     if (status === 'ready' && storageIsTemporary) notify({ text: 'This browser blocks storage, so what you enter is lost when you close the page.' });
   }, [status, notify]);
+  useEffect(() => {
+    if (status !== 'ready') return;
+    onSaved(syncSoon);
+    void startAccounts();
+  }, [status]);
   useEffect(() => {
     if (!onboarded) return;
     const timer = setTimeout(warmUpFoods, 800);
@@ -78,6 +84,7 @@ function App() {
         <Stack.Protected guard={!onboarded}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
+        <Stack.Screen name="account" options={{ presentation: 'modal' }} />
       </Stack>
       <NoticeBar />
     </ThemeProvider>
