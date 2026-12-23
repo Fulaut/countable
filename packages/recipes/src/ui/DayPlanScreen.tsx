@@ -5,10 +5,13 @@ import {
 } from '@countable/shared';
 import { Button, Card, Rule, Screen, Txt, radius, space, useColors, useIsWide } from '@countable/ui';
 import type { TrackedMeal } from '../types';
-import { Busy, Notice, PracticeNote, RecipeView } from './RecipeView';
+import { Busy, Notice, PracticeNote, RecipeView, type RecipeRatings } from './RecipeView';
 import { useTask } from './useTask';
 
-export interface DayPlanScreenProps {
+/** Dishes rated this low are not planned again while there is something else. */
+const DISLIKED = 4;
+
+export interface DayPlanScreenProps extends RecipeRatings {
   service: RecipeService;
   day: DayKey;
   goal: Goal;
@@ -44,22 +47,23 @@ function Progress({ label, value, aim, unit, color }: { label: string; value?: n
 }
 
 export function DayPlanScreen({
-  service, day, goal, fridge, preferences, eaten, plan, onPlanChange, practice, onAddMissing, onLogMeal,
+  service, day, goal, fridge, preferences, eaten, plan, onPlanChange, practice, onAddMissing, onLogMeal, ratings = {}, onRate,
 }: DayPlanScreenProps) {
   const c = useColors();
   const wide = useIsWide();
   const { busy, error, run } = useTask();
   const current = plan?.day === day ? plan : null;
 
+  const disliked = Object.keys(ratings).filter((title) => ratings[title]! <= DISLIKED).slice(-40);
   const base = { day, goal, fridge, preferences, eaten };
   const make = () => run('all', (signal) => service.planDay({
-    ...base, ...(current ? { avoidTitles: current.meals.map((m) => m.recipe.title) } : {}),
+    ...base, avoidTitles: [...disliked, ...(current?.meals ?? []).map((m) => m.recipe.title)],
   }, { signal }), onPlanChange);
   const swap = (from: DayPlan, meal: PlannedMeal) => run(meal.id, (signal) => service.planDay({
     ...base,
     slots: from.meals.map((m) => m.meal),
     keep: from.meals.filter((m) => m.id !== meal.id),
-    avoidTitles: [meal.recipe.title],
+    avoidTitles: [...disliked, meal.recipe.title],
   }, { signal }), onPlanChange);
 
   if (!current) {
@@ -120,7 +124,7 @@ export function DayPlanScreen({
               <View>
                 <Txt variant="small" bold color={c.accentText}>{NAMES[m.meal]}</Txt>
                 <RecipeView
-                  recipe={m.recipe} servings={m.servings}
+                  recipe={m.recipe} servings={m.servings} eaten={!!m.loggedAt} ratings={ratings} onRate={onRate}
                   actions={(
                     <>
                       <Button

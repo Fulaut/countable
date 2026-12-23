@@ -82,13 +82,18 @@ export function Button({
 }
 
 export function Field({
-  label, hint, error, suffix, style, onFocus, onBlur, ...input
-}: TextInputProps & { label: string; hint?: string; error?: string; suffix?: string }) {
+  label, hideLabel, hint, error, suffix, style, onFocus, onBlur, ...input
+}: TextInputProps & {
+  label: string;
+  /** For table cells, where a column heading already shows it. */
+  hideLabel?: boolean;
+  hint?: string; error?: string; suffix?: string;
+}) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: space.xs, flexGrow: 1 }}>
-      <Txt variant="small" bold>{label}</Txt>
+      {hideLabel ? null : <Txt variant="small" bold>{label}</Txt>}
       <View style={[styles.input, { borderColor: error ? c.danger : focused ? c.text : c.border, backgroundColor: c.surface },
         // A second ring instead of a thicker border, so nothing shifts on focus.
         focused && { boxShadow: `0 0 0 1px ${error ? c.danger : c.text}` }]}>
@@ -139,6 +144,39 @@ export function Choice<T extends string>({
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+const SCALE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+/** A 1 to 10 rating. Pressing the chosen number again clears it. */
+export function Rating({ label, value, onChange }: { label: string; value: number | undefined; onChange: (value: number | undefined) => void }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Txt variant="small" bold>{label}</Txt>
+        <Txt variant="small" muted>{value ? `${value} of 10` : 'Not rated'}</Txt>
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel={`${label}, 1 to 10`} style={{ flexDirection: 'row', gap: 3, maxWidth: 440 }}>
+        {SCALE.map((n) => {
+          const on = value !== undefined && n <= value;
+          return (
+            <Pressable
+              key={n}
+              accessibilityRole="radio"
+              accessibilityLabel={`${n} of 10`}
+              accessibilityState={{ checked: n === value }}
+              aria-checked={n === value}
+              onPress={() => onChange(n === value ? undefined : n)}
+              style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: on ? c.accent : c.sunken }}
+            >
+              <Txt variant="small" bold color={on ? c.onAccent : c.text}>{n}</Txt>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

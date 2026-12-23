@@ -103,6 +103,54 @@ export interface FoodPreferences {
   cravings: string[];
 }
 
+// ---------------------------------------------------------------- Workouts
+
+export interface Exercise {
+  /** 'bench-press' for built-in ones, 'custom:…' for the person's own. */
+  id: string;
+  name: string;
+  /** Filled in when it is added to a workout. */
+  sets?: WorkoutSet[];
+}
+
+/** How hard a set was: rate of perceived exertion (1 to 10), or percent of a one-rep maximum. */
+export interface Intensity {
+  kind: 'rpe' | 'percent';
+  value: number;
+}
+
+export interface WorkoutSet {
+  reps: number;
+  /** Missing for bodyweight exercises. */
+  weightKg?: number;
+  intensity?: Intensity;
+}
+
+export interface LoggedExercise {
+  id: string;
+  exerciseId: string;
+  /** Copied, so renaming or deleting an exercise doesn't change history. */
+  name: string;
+  sets: WorkoutSet[];
+  comment?: string;
+}
+
+export interface Workout {
+  id: string;
+  day: DayKey;
+  name: string;
+  exercises: LoggedExercise[];
+  comment?: string;
+  loggedAt: Timestamp;
+}
+
+/** A workout to start from. */
+export interface WorkoutPreset {
+  id: string;
+  name: string;
+  exercises: { exerciseId: string; name: string; sets: WorkoutSet[] }[];
+}
+
 // ---------------------------------------------------------------- Fridge and recipes
 
 /** Units for kitchen and shopping amounts. 'each' covers countable things. */

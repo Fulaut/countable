@@ -1,11 +1,13 @@
 import type {
-  DayKey, DayPlan, DiaryEntry, Food, FoodPreferences, FridgeItem, Goal, Meal, Recipe, ShoppingListItem, UserProfile, WeightEntry,
+  DayKey, DayPlan, DiaryEntry, Exercise, Food, FoodPreferences, FridgeItem, Goal, Meal, Recipe, ShoppingListItem, UserProfile, WeightEntry, Workout, WorkoutPreset,
 } from '@countable/shared';
+import type { ColorMode } from '@countable/ui';
 import { create } from 'zustand';
 import { upsertWeight, type DiaryDays } from '../domain/diary';
 import type { KeyValueStore } from './kv.types';
 
 const CORE_KEY = 'core';
+const TRAINING_KEY = 'training';
 const dayKeyOf = (day: DayKey) => `diary:${day}`;
 const MAX_RECENTS = 30;
 
@@ -25,7 +27,21 @@ export interface Core {
   /** List items the person was asked about once and chose to keep. */
   keptItemIds: string[];
   postalCode: string;
+  /** 1 to 10, by recipe title. */
+  recipeRatings: Record<string, number>;
+  colorMode: ColorMode;
 }
+
+/** Kept apart from Core, so years of workouts aren't rewritten with every food logged. */
+export interface Training {
+  workouts: Workout[];
+  customExercises: Exercise[];
+  workoutPresets: WorkoutPreset[];
+  /** 1 to 10 for the whole day's training. */
+  workoutRatings: Record<DayKey, number>;
+}
+
+export const emptyTraining: Training = { workouts: [], customExercises: [], workoutPresets: [], workoutRatings: {} };
 
 export const emptyCore: Core = {
   version: 1,
@@ -41,6 +57,8 @@ export const emptyCore: Core = {
   shopping: [],
   keptItemIds: [],
   postalCode: '',
+  recipeRatings: {},
+  colorMode: 'system',
 };
 
 export interface Notice {
@@ -48,7 +66,7 @@ export interface Notice {
   undo?: () => void;
 }
 
-export interface AppState extends Core {
+export interface AppState extends Core, Training {
   status: 'loading' | 'ready' | 'failed';
   diary: DiaryDays;
   saveFailed: boolean;
@@ -59,6 +77,8 @@ export interface AppState extends Core {
   refresh(): Promise<void>;
   loadDays(days: DayKey[]): Promise<void>;
   update(patch: Partial<Omit<Core, 'version'>>): void;
+  rateRecipe(title: string, rating: number | undefined): void;
+  updateTraining(patch: Partial<Training>): void;
   logFood(entry: Omit<DiaryEntry, 'id' | 'loggedAt'>): Promise<void>;
   updateEntry(day: DayKey, id: string, change: Pick<DiaryEntry, 'quantity' | 'meal'> & { serving: DiaryEntry['serving'] }): void;
   removeEntry(day: DayKey, id: string): void;
@@ -76,6 +96,10 @@ const pickCore = (s: AppState): Core => ({
   version: 1, profile: s.profile, goal: s.goal, preferences: s.preferences, weights: s.weights,
   customFoods: s.customFoods, recents: s.recents, fridge: s.fridge, recipes: s.recipes, plans: s.plans, shopping: s.shopping,
   keptItemIds: s.keptItemIds, postalCode: s.postalCode,
+  recipeRatings: s.recipeRatings, colorMode: s.colorMode,
+});
+const pickTraining = (s: AppState): Training => ({
+  workouts: s.workouts, customExercises: s.customExercises, workoutPresets: s.workoutPresets, workoutRatings: s.workoutRatings,
 });
 
 export function createAppStore(kv: KeyValueStore) {
@@ -123,8 +147,14 @@ export function createAppStore(kv: KeyValueStore) {
       return text ? { ...emptyCore, ...(JSON.parse(text) as Core) } : emptyCore;
     }
 
+    async function readTraining(): Promise<Training> {
+      const text = await kv.get(TRAINING_KEY);
+      return text ? { ...emptyTraining, ...(JSON.parse(text) as Training) } : emptyTraining;
+    }
+
     return {
       ...emptyCore,
+      ...emptyTraining,
       status: 'loading',
       diary: {},
       saveFailed: false,
@@ -132,7 +162,8 @@ export function createAppStore(kv: KeyValueStore) {
 
       async load() {
         try {
-          set({ ...(await readCore()), status: 'ready' });
+          const [core, training] = await Promise.all([readCore(), readTraining()]);
+          set({ ...core, ...training, status: 'ready' });
         } catch {
           // Do not start empty: the next save would overwrite the person's data.
           set({ status: 'failed' });
@@ -142,8 +173,8 @@ export function createAppStore(kv: KeyValueStore) {
       async refresh() {
         if (get().status !== 'ready' || pending.size || draining) return;
         try {
-          const [core, diary] = await Promise.all([readCore(), readDays(Object.keys(get().diary))]);
-          if (!pending.size && !draining) set({ ...core, diary });
+          const [core, training, diary] = await Promise.all([readCore(), readTraining(), readDays(Object.keys(get().diary))]);
+          if (!pending.size && !draining) set({ ...core, ...training, diary });
         } catch {
           // Keep what is on screen.
         }
@@ -164,6 +195,16 @@ export function createAppStore(kv: KeyValueStore) {
       update(patch) {
         set(patch);
         saveCore();
+      },
+
+      rateRecipe(title, rating) {
+        const { [title]: _old, ...rest } = get().recipeRatings;
+        get().update({ recipeRatings: rating === undefined ? rest : { ...rest, [title]: rating } });
+      },
+
+      updateTraining(patch) {
+        set(patch);
+        save(TRAINING_KEY, () => JSON.stringify(pickTraining(get())));
       },
 
       async logFood(entry) {
@@ -220,14 +261,14 @@ export function createAppStore(kv: KeyValueStore) {
 
       async exportAll() {
         const days = (await kv.keys()).filter((k) => k.startsWith('diary:')).map((k) => k.slice(6)).sort();
-        return JSON.stringify({ ...pickCore(get()), diary: { ...(await readDays(days)), ...get().diary } }, null, 2);
+        return JSON.stringify({ ...pickCore(get()), ...pickTraining(get()), diary: { ...(await readDays(days)), ...get().diary } }, null, 2);
       },
 
       async deleteAll() {
         pending.clear();
         await draining;
         await kv.clear();
-        set({ ...emptyCore, diary: {}, notice: null, saveFailed: false });
+        set({ ...emptyCore, ...emptyTraining, diary: {}, notice: null, saveFailed: false });
       },
     };
   });

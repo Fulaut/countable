@@ -10,6 +10,7 @@ import { MEAL_LABEL } from '../../components/PortionForm';
 import { useEntries, useToday } from '../../components/useDay';
 import { addDays, isDayKey } from '../../domain/days';
 import { summarize } from '../../domain/diary';
+import { workoutFacts } from '../../domain/workouts';
 import { useApp } from '../../state/store';
 
 export default function DiaryScreen() {
@@ -23,6 +24,8 @@ export default function DiaryScreen() {
   const copyMeal = useApp((s) => s.copyMeal);
   const entries = useEntries(day);
   const before = useEntries(yesterday);
+  const workouts = useApp((s) => s.workouts).filter((w) => w.day === day);
+  const units = useApp((s) => s.profile)!.units;
   const sum = summarize(entries ?? []);
 
   const goTo = (next: DayKey) => router.setParams({ day: next === today ? undefined : next });
@@ -64,7 +67,20 @@ export default function DiaryScreen() {
       </View>
       <View style={{ flexDirection: wide ? 'row-reverse' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
         <View style={wide ? { width: 380 } : undefined}><DaySummary sum={sum} goal={goal} /></View>
-        <View style={{ gap: 16, flex: wide ? 1 : undefined, minWidth: 0 }}>{meals}</View>
+        <View style={{ gap: 16, flex: wide ? 1 : undefined, minWidth: 0 }}>
+          {meals}
+          <Card>
+            <Txt variant="heading">Workout</Txt>
+            {workouts.map((w) => (
+              <View key={w.id}>
+                <Txt>{w.name}</Txt>
+                <Txt variant="small" muted>{workoutFacts(w, units)}</Txt>
+              </View>
+            ))}
+            <Button label={workouts.length ? 'Open workouts' : 'Log a workout'} kind="secondary" style={{ alignSelf: 'flex-start' }}
+              onPress={() => router.navigate({ pathname: '/workouts', params: { day: day === today ? undefined : day } })} />
+          </Card>
+        </View>
       </View>
     </Screen>
   );

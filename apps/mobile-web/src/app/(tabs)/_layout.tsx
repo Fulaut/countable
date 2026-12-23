@@ -8,10 +8,14 @@ const TABS = [
   { name: 'index', href: '/', label: 'Diary', icon: 'diary' },
   { name: 'plan', href: '/plan', label: 'Plan', icon: 'plan' },
   { name: 'shopping', href: '/shopping', label: 'Groceries', icon: 'shopping' },
+  { name: 'workouts', href: '/workouts', label: 'Workouts', icon: 'workouts' },
   { name: 'nutrients', href: '/nutrients', label: 'Nutrients', icon: 'nutrients' },
   { name: 'progress', href: '/progress', label: 'Progress', icon: 'progress' },
   { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings' },
 ] as const satisfies readonly { name: string; href: string; label: string; icon: IconName }[];
+
+/** The phone bar holds five. These two open from the diary, but their routes still need a trigger here. */
+const NOT_ON_PHONES = new Set(['settings', 'workouts']);
 
 /** Side navigation on desktop, bottom bar on phones. */
 export default function TabsLayout() {
@@ -30,7 +34,7 @@ export default function TabsLayout() {
       >
         {TABS.map((t) => (
           <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
-            <NavItem label={t.label} icon={t.icon} wide={wide} hidden={!wide && t.name === 'settings'} />
+            <NavItem label={t.label} icon={t.icon} wide={wide} hidden={!wide && NOT_ON_PHONES.has(t.name)} />
           </TabTrigger>
         ))}
       </TabList>
@@ -41,7 +45,6 @@ export default function TabsLayout() {
   );
 }
 
-/** On phones Settings opens from the diary header, but the route still needs its trigger here. */
 function NavItem({ label, icon, wide, hidden, isFocused, style: _style, ...props }: Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: IconName; wide: boolean; hidden: boolean }) {
   const c = useColors();
   const color = isFocused ? c.accentText : c.textMuted;

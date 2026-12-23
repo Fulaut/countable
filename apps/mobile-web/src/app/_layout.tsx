@@ -1,4 +1,4 @@
-import { Button, Txt, useColors } from '@countable/ui';
+import { Button, ColorModeContext, Txt, useColors, useIsDark } from '@countable/ui';
 import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
 import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
 import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
@@ -7,7 +7,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { AppState, useColorScheme, View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { NoticeBar } from '../components/NoticeBar';
 import { warmUpFoods } from '../services';
 import { storageIsTemporary } from '../state/kv';
@@ -16,8 +16,13 @@ import { useApp } from '../state/store';
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const mode = useApp((s) => s.colorMode);
+  return <ColorModeContext value={mode}><App /></ColorModeContext>;
+}
+
+function App() {
   const c = useColors();
-  const dark = useColorScheme() === 'dark';
+  const dark = useIsDark();
   const status = useApp((s) => s.status);
   const load = useApp((s) => s.load);
   const refresh = useApp((s) => s.refresh);
@@ -59,7 +64,7 @@ export default function RootLayout() {
   const base = dark ? DarkTheme : DefaultTheme;
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.bg, card: c.surface, text: c.text, border: c.border, primary: c.accent } }}>
-      <StatusBar style="auto" />
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={onboarded}>
           <Stack.Screen name="(tabs)" />
@@ -68,6 +73,7 @@ export default function RootLayout() {
           <Stack.Screen name="entry" options={{ presentation: 'modal' }} />
           <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="custom-food" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="workout" options={{ presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={!onboarded}>
           <Stack.Screen name="onboarding" />

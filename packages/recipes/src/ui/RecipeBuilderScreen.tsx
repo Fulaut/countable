@@ -4,10 +4,10 @@ import type { FoodPreferences, FridgeItem, Meal, NutrientProfile, Recipe, Recipe
 import { Button, Card, Choice, Field, Screen, Txt, space, useIsWide } from '@countable/ui';
 import { calorieLimit } from '../core/build';
 import { expiryState, localDay } from '../core/fridge';
-import { Busy, Notice, PracticeNote, RecipeView } from './RecipeView';
+import { Busy, Notice, PracticeNote, RecipeView, type RecipeRatings } from './RecipeView';
 import { useTask } from './useTask';
 
-export interface RecipeBuilderScreenProps {
+export interface RecipeBuilderScreenProps extends RecipeRatings {
   service: RecipeService;
   fridge: FridgeItem[];
   preferences: FoodPreferences;
@@ -32,7 +32,7 @@ const TIME = [{ value: '15', label: '15 min' }, { value: '30', label: '30 min' }
 const mealNow = (hour = new Date().getHours()): Meal => (hour < 10 ? 'breakfast' : hour < 15 ? 'lunch' : 'dinner');
 
 export function RecipeBuilderScreen({
-  service, fridge, preferences, remainingToday, practice, onAddMissing, onLog, onCooked,
+  service, fridge, preferences, remainingToday, practice, onAddMissing, onLog, onCooked, ratings, onRate,
 }: RecipeBuilderScreenProps) {
   const wide = useIsWide();
   const [meal, setMeal] = useState<Meal>(() => mealNow());
@@ -113,7 +113,7 @@ export function RecipeBuilderScreen({
           {found && !busy ? found.recipes.map((r) => (
             <Card key={r.id}>
               <RecipeView
-                recipe={r}
+                recipe={r} eaten={done[`log${r.id}`]} ratings={ratings} onRate={onRate}
                 actions={(
                   <>
                     {once(r, 'log', 'Log one serving', 'Logged', `Log one serving of ${r.title}`, () => onLog(r, found.meal), 'primary')}

@@ -10,9 +10,11 @@ import { fromKg, round } from '../../domain/units';
 import { saveTextFile } from '../../services/download';
 import { useApp } from '../../state/store';
 
+const COLOR_MODES = [{ value: 'system', label: 'Same as device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const;
+
 export default function SettingsScreen() {
   const wide = useIsWide();
-  const { profile, goal, preferences, weights, update, notify, exportAll, deleteAll } = useApp();
+  const { profile, goal, preferences, weights, colorMode, update, notify, exportAll, deleteAll } = useApp();
   const year = new Date().getFullYear();
 
   const currentTargets = (g = goal!): TargetForm => ({
@@ -80,12 +82,16 @@ export default function SettingsScreen() {
             <Button label="Save preferences" onPress={savePreferences} />
           </Card>
           <Card>
+            <Txt variant="heading">Appearance</Txt>
+            <Choice label="Appearance" value={colorMode} onChange={(mode) => update({ colorMode: mode })} options={COLOR_MODES} />
+          </Card>
+          <Card>
             <Txt variant="heading">Your data</Txt>
             <Txt muted>Everything is kept on this device only. Clearing the app or browser data removes it.</Txt>
             <Button label="Download a copy" kind="secondary" onPress={() => void exportAll().then((t) => saveTextFile('countable-export.json', t)).catch(() => notify({ text: 'The copy was not saved. Try again.' }))} />
             {confirming ? (
               <View style={{ gap: 8 }}>
-                <Txt>Delete your diary, weights, goals and foods? This can't be undone.</Txt>
+                <Txt>Delete your diary, workouts, weights, goals and foods? This can't be undone.</Txt>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                   <Button label="Delete everything" kind="danger" onPress={() => void deleteAll()} />
                   <Button label="Keep my data" kind="secondary" onPress={() => setConfirming(false)} />

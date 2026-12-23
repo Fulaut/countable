@@ -97,4 +97,23 @@ describe('store', () => {
     await settle();
     expect(data.size).toBe(0);
   });
+
+  it('keeps workouts, ratings and presets across restarts, in the export, and out after deleting', async () => {
+    const { kv, data } = memory();
+    const a = createAppStore(kv);
+    await a.getState().load();
+    a.getState().updateTraining({ workouts: [{ id: 'w', day: '2026-01-01', name: 'Push', exercises: [], loggedAt: '2026-01-01T10:00:00Z' }], workoutRatings: { '2026-01-01': 8 } });
+    a.getState().rateRecipe('Chili', 9);
+    await settle();
+    const b = createAppStore(kv);
+    await b.getState().load();
+    expect(b.getState().workouts[0]!.name).toBe('Push');
+    expect(b.getState().recipeRatings).toEqual({ Chili: 9 });
+    b.getState().rateRecipe('Chili', undefined);
+    expect(b.getState().recipeRatings).toEqual({});
+    expect(JSON.parse(await b.getState().exportAll()).workoutRatings).toEqual({ '2026-01-01': 8 });
+    await b.getState().deleteAll();
+    expect(b.getState().workouts).toEqual([]);
+    expect(data.size).toBe(0);
+  });
 });

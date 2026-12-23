@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { scaleNutrients, type NutrientProfile, type Recipe } from '@countable/shared';
-import { Button, Txt, radius, space, useColors } from '@countable/ui';
+import { Button, Rating, Txt, radius, space, useColors } from '@countable/ui';
 import { formatMeasure } from '../core/units';
 
 const whole = (n: number | undefined) => (n === undefined ? '?' : Math.round(n).toLocaleString('en-US'));
@@ -47,15 +47,27 @@ export function Busy({ label }: { label: string }) {
   );
 }
 
+/** The person's 1 to 10 ratings, by recipe title, because the same dish gets a new id each time it is suggested. */
+export interface RecipeRatings {
+  ratings?: Record<string, number>;
+  onRate?: (title: string, rating: number | undefined) => void;
+}
+
 /** One recipe. Ingredients and steps stay folded away until asked for. */
-export function RecipeView({ recipe, servings = 1, actions }: { recipe: Recipe; servings?: number; actions?: ReactNode }) {
+export function RecipeView({ recipe, servings = 1, actions, eaten, ratings, onRate }: RecipeRatings & {
+  recipe: Recipe; servings?: number; actions?: ReactNode;
+  /** Already logged, so it is time to ask for a rating. */
+  eaten?: boolean;
+}) {
   const c = useColors();
   const [open, setOpen] = useState(false);
+  const rating = ratings?.[recipe.title];
   const toBuy = recipe.ingredients.filter((i) => !i.inFridge).length;
   const facts = [
     `${recipe.prepMinutes + recipe.cookMinutes} min`,
     recipe.servings > 1 ? `${recipe.servings} servings` : null,
     toBuy ? `${toBuy} to buy` : 'you have everything',
+    rating ? `you rated it ${rating} of 10` : null,
   ];
   return (
     <View style={{ gap: space.md }}>
@@ -87,6 +99,7 @@ export function RecipeView({ recipe, servings = 1, actions }: { recipe: Recipe; 
           </View>
         </View>
       ) : null}
+      {onRate && (open || eaten) ? <Rating label="Your rating" value={rating} onChange={(n) => onRate(recipe.title, n)} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {actions}
         <Button

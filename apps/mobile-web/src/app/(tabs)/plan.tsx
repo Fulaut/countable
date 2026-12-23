@@ -25,7 +25,7 @@ export default function PlanScreen() {
   const show = (next: ViewName) => router.setParams({ view: next });
 
   const { service: recipes, isPractice } = useRecipes();
-  const { goal, preferences, fridge, plans, shopping, update, logFood, notify } = useApp();
+  const { goal, preferences, fridge, plans, shopping, recipeRatings, rateRecipe, update, logFood, notify } = useApp();
   const entries = useEntries(today);
   const eaten = useMemo(() => summarize(entries ?? []).totals, [entries]);
   const left = useMemo(() => remaining(goal!, eaten), [goal, eaten]);
@@ -76,7 +76,7 @@ export default function PlanScreen() {
       {view === 'plan' ? (
         <DayPlanScreen
           service={recipes} practice={isPractice} day={today} goal={goal!} fridge={fridge} preferences={preferences} eaten={eaten}
-          plan={plan} onPlanChange={savePlan}
+          plan={plan} onPlanChange={savePlan} ratings={recipeRatings} onRate={rateRecipe}
           onAddMissing={(p) => addToList(grocery.addMissingFromPlan(shopping, p), 'this plan', () => unlist(new Set(p.meals.map((m) => m.id))))}
           onLogMeal={(m) => void log(m.recipe, m.meal, m.servings)}
         />
@@ -85,6 +85,7 @@ export default function PlanScreen() {
       ) : (
         <RecipeBuilderScreen
           service={recipes} practice={isPractice} fridge={fridge} preferences={preferences} remainingToday={left}
+          ratings={recipeRatings} onRate={rateRecipe}
           onAddMissing={(r) => addToList(grocery.addMissing(shopping, r), 'this recipe')}
           onLog={(r, meal) => void log(r, meal)}
           onCooked={cooked}
